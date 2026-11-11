@@ -1,0 +1,63 @@
+name: Almanac
+options:
+  bundleIdPrefix: com.nicholai
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: ZXYW4ZP89B
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  AlmanacKit:
+    path: AlmanacKit
+targets:
+  Almanac:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources: [Almanac]
+    dependencies:
+      - package: AlmanacKit
+      - target: AlmanacWidget
+    info:
+      path: Almanac/Info.plist
+      properties:
+        CFBundleDisplayName: Almanac
+        NSCalendarsFullAccessUsageDescription: Almanac shows and edits the events in your Google calendar.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nicholai.almanac
+            CFBundleURLSchemes: [almanac]
+        NSLocationWhenInUseUsageDescription: Almanac uses your location to show each day's weather.
+        BGTaskSchedulerPermittedIdentifiers: [com.nicholai.almanac.sync]
+        UIBackgroundModes: [fetch]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        LSApplicationCategoryType: public.app-category.productivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nicholai.almanac
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS[sdk=iphone*]: Almanac/Almanac-iOS.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Almanac/Almanac-macOS.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+  AlmanacWidget:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources: [AlmanacWidget]
+    dependencies:
+      - package: AlmanacKit
+    info:
+      path: AlmanacWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Almanac
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nicholai.almanac.widget
+        CODE_SIGN_ENTITLEMENTS[sdk=iphone*]: AlmanacWidget/AlmanacWidget-iOS.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: AlmanacWidget/AlmanacWidget-macOS.entitlements
+        ENABLE_HARDENED_RUNTIME: YES

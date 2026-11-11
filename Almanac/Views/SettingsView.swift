@@ -1,0 +1,179 @@
+import AlmanacKit
+import SwiftUI
+import WeatherKit
+
+struct SettingsView: View {
+    @Bindable var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var attribution: WeatherAttribution?
+
+    /// Google's fixed event colors, by id.
+    private static let googleColorNames: [(id: String, name: String)] = [
+        ("1", "Lavender"), ("2", "Sage"), ("3", "Grape"), ("4", "Flamingo"), ("5", "Banana"), ("6", "Tangerine"),
+        ("7", "Peacock"), ("8", "Graphite"), ("9", "Blueberry"), ("10", "Basil"), ("11", "Tomato"),
+    ]
+    private static let autoColor = "auto"
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                accessSection
+                calendarsSection
+                categoriesSection
+                claudeSection
+                weatherSection
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Theme.ink)
+            .navigationTitle("Settings")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        model.saveColoring()
+                        dismiss()
+                        Task { await model.sync() }
+                    }
+                }
+            }
+            .task { attribution = try? await WeatherService.shared.attribution }
+        }
+        .preferredColorScheme(.dark)
+        #if os(macOS)
+        .frame(minWidth: 520, minHeight: 640)
+        #endif
+    }
+
+    private var accessSection: some View {
+        Section {
+            if model.hasCalendarAccess {
+                LabeledContent("Calendar access", value: "Full access")
+                Picker("New events go to", selection: defaultCalendarBinding) {
+                    ForEach(model.writableCalendars) { calendar in
+                        Text(calendar.name).tag(Optional(calendar.id))
+                    }
+                }
+            } else {
+                Button("Allow Calendar Access") { Task { await model.requestAccess() } }
+            }
+        } header: {
+            Text("Calendars")
+        } footer: {
+            #if os(iOS)
+            Text("Almanac shows the accounts in Settings → Calendar → Accounts. Calendars outside your Google account start hidden.")
+            #else
+            Text("Almanac shows the accounts in System Settings → Internet Accounts. Calendars outside your Google account start hidden.")
+            #endif
+        }
+    }
+
+    private var calendarsSection: some View {
+        Section {
+            ForEach(model.cache.calendars) { calendar in
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle(isOn: visibleBinding(calendar.id)) {
+                        Label {
+                            Text(calendar.name)
+                        } icon: {
+                            Image(systemName: "circle.fill").foregroundStyle(Color(hex: calendar.colorHex))
+                        }
+                    }
+                    if let account = calendar.account {
+                        Text(account).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    }
+                    Picker("Coloring", selection: pinBinding(calendar.id)) {
+                        Text("Auto-color with Claude").tag(Self.autoColor)
+                        Text("Keep calendar color").tag("")
+                        ForEach(model.cache.categories) { Text("Always \($0.name)").tag($0.id) }
+                    }
+                    .font(.system(size: 13))
+                }
+            }
+        } footer: {
+            Text("Hidden calendars aren't shown or auto-colored.")
+        }
+    }
+
+    private var categoriesSection: some View {
+        Section {
+            ForEach($model.cache.categories) { $category in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        TextField("Name", text: $category.name).font(.system(size: 15, weight: .semibold))
+                        Circle()
+                            .fill(Color(hex: model.categoryHex(category)))
+                            .frame(width: 10, height: 10)
+                            .accessibilityHidden(true)
+                        Picker("Color", selection: $category.colorId) {
+                            ForEach(Self.googleColorNames, id: \.id) { Text($0.name).tag($0.id) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                    TextField("What belongs here, in your words", text: $category.details, axis: .vertical)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(2...5)
+                }
+            }
+            .onDelete { model.cache.categories.remove(atOffsets: $0) }
+            Button("Add Category") {
+                model.cache.categories.append(EventCategory(id: UUID().uuidString, name: "New category", colorId: "1", details: ""))
+            }
+        } header: {
+            Text("Categories")
+        } footer: {
+            Text("Claude reads these descriptions to color events. Changing one recolors only new events; set a single event's category from its detail sheet.")
+        }
+    }
+
+    private var claudeSection: some View {
+        Section {
+            #if os(macOS)
+            LabeledContent("Claude", value: ClaudeClassifier.cli() == nil ? "claude CLI not found" : "claude CLI, Haiku")
+            #else
+            LabeledContent("Claude", value: "Runs on your Mac")
+            #endif
+        } header: {
+            Text("Auto-coloring")
+        } footer: {
+            Text("The Mac sorts new events with the claude CLI and your Claude login. Event titles, places and calendar names go to Claude; the iPhone gets the colors through iCloud.")
+        }
+    }
+
+    private var weatherSection: some View {
+        Section("Weather") {
+            if let attribution {
+                AsyncImage(url: attribution.combinedMarkDarkURL) { image in
+                    image.resizable().aspectRatio(contentMode: .fit).frame(height: 14)
+                } placeholder: {
+                    Text("Apple Weather")
+                }
+                Link("Weather data sources", destination: attribution.legalPageURL)
+            }
+        }
+    }
+
+    private var defaultCalendarBinding: Binding<String?> {
+        Binding(
+            get: { model.calendarFor(hint: nil)?.id },
+            set: { model.cache.defaultCalendarId = $0 }
+        )
+    }
+
+    private func visibleBinding(_ id: String) -> Binding<Bool> {
+        Binding(
+            get: { !model.cache.hiddenCalendarIds.contains(id) },
+            set: { visible in
+                if visible { model.cache.hiddenCalendarIds.remove(id) } else { model.cache.hiddenCalendarIds.insert(id) }
+            }
+        )
+    }
+
+    private func pinBinding(_ id: String) -> Binding<String> {
+        Binding(
+            get: { model.cache.pinnedCalendars[id] ?? Self.autoColor },
+            set: { model.cache.pinnedCalendars[id] = $0 == Self.autoColor ? nil : $0 }
+        )
+    }
+}

@@ -1,0 +1,16 @@
+build/
+build-*/
+*.xcodeproj/
+.DS_Store
+Config/Secrets.xcconfig
+.build/
+DerivedData/
+.swiftpm/
+.claude/
+design/icon/ref/
+CLAUDE.local.md
+AlmanacKit/Sources/AlmanacKit/Tarot/Resources/Cards/*.jpg
+docs/superpowers/
+design/questions.html
+.impeccable/hook.cache.json
+design/icon/sheet-*.png

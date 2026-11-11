@@ -1,0 +1,140 @@
+import AlmanacKit
+import SwiftUI
+
+struct EventDetailSheet: View {
+    let model: AppModel
+    let event: CalEvent
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var title: String
+    @State private var location: String
+    @State private var notes: String
+    @State private var start: Date
+    @State private var end: Date
+    @State private var isAllDay: Bool
+    @State private var askingSeriesFor: SeriesAction?
+
+    private enum SeriesAction { case save, delete }
+
+    init(model: AppModel, event: CalEvent) {
+        self.model = model
+        self.event = event
+        _title = State(initialValue: event.title)
+        _location = State(initialValue: event.location ?? "")
+        _notes = State(initialValue: event.notes ?? "")
+        _start = State(initialValue: event.start)
+        // The cache's all-day end is the next midnight; the picker shows the last day.
+        _end = State(initialValue: event.isAllDay ? event.end.addingTimeInterval(-1) : event.end)
+        _isAllDay = State(initialValue: event.isAllDay)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Title", text: $title).font(Theme.serif(20, bold: true)).foregroundStyle(Theme.gold)
+                    TextField("Location", text: $location)
+                }
+                Section {
+                    Toggle("All day", isOn: $isAllDay)
+                    DatePicker("Starts", selection: $start, displayedComponents: isAllDay ? .date : [.date, .hourAndMinute])
+                    DatePicker("Ends", selection: $end, in: start..., displayedComponents: isAllDay ? .date : [.date, .hourAndMinute])
+                }
+                Section {
+                    LabeledContent("Calendar", value: model.calendarName(event.calendarId))
+                    HStack {
+                        Text("Category")
+                        Spacer()
+                        // Menus tint item icons with the accent, so the true color sits outside the picker.
+                        Circle()
+                            .fill(model.category(for: event).map(categoryColor) ?? Theme.muted)
+                            .frame(width: 10, height: 10)
+                            .accessibilityHidden(true)
+                        Picker("Category", selection: categoryBinding) {
+                            Text("None").tag(String?.none)
+                            ForEach(model.cache.categories) { Text($0.name).tag(Optional($0.id)) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                    if let reminders = remindersText {
+                        LabeledContent("Alerts", value: reminders)
+                    }
+                }
+                Section {
+                    TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...8)
+                }
+                Section {
+                    Button("Delete Event", role: .destructive) { requestDelete() }
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Theme.ink)
+            .navigationTitle("")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { requestSave() }.bold() }
+            }
+            .confirmationDialog("This is a repeating event.", isPresented: seriesDialogShown, titleVisibility: .visible) {
+                Button("This Event") { perform(futureEvents: false) }
+                Button("This and Future Events") { perform(futureEvents: true) }
+                Button("Cancel", role: .cancel) { askingSeriesFor = nil }
+            }
+        }
+        .preferredColorScheme(.dark)
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 520)
+        #endif
+    }
+
+    private var seriesDialogShown: Binding<Bool> {
+        Binding(get: { askingSeriesFor != nil }, set: { if !$0 { askingSeriesFor = nil } })
+    }
+
+    private var categoryBinding: Binding<String?> {
+        Binding(
+            get: { model.category(for: event)?.id },
+            set: { newValue in
+                guard let newValue else { return }
+                model.setCategory(newValue, for: event)
+            }
+        )
+    }
+
+    private func categoryColor(_ category: EventCategory) -> Color {
+        Color(hex: model.categoryHex(category))
+    }
+
+    private var remindersText: String? {
+        let minutes = event.reminders ?? []
+        guard !minutes.isEmpty else { return nil }
+        return minutes.sorted().map {
+            Duration.seconds($0 * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated))
+        }.joined(separator: ", ")
+    }
+
+    private func requestSave() {
+        if event.recurringEventId != nil { askingSeriesFor = .save } else { perform(futureEvents: false) }
+    }
+
+    private func requestDelete() {
+        if event.recurringEventId != nil { askingSeriesFor = .delete } else { perform(futureEvents: false, action: .delete) }
+    }
+
+    private func perform(futureEvents: Bool, action: SeriesAction? = nil) {
+        let action = action ?? askingSeriesFor ?? .save
+        askingSeriesFor = nil
+        dismiss()
+        let edit = EventEdit(title: title, location: location, notes: notes,
+                             start: isAllDay ? Calendar.current.startOfDay(for: start) : start,
+                             end: isAllDay ? Calendar.current.startOfDay(for: end) : end,
+                             isAllDay: isAllDay)
+        Task {
+            switch action {
+            case .delete: await model.delete(event, futureEvents: futureEvents)
+            case .save: await model.update(event, with: edit, futureEvents: futureEvents)
+            }
+        }
+    }
+}

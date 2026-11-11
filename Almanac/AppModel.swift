@@ -1,0 +1,262 @@
+import AlmanacKit
+import EventKit
+import Foundation
+import Observation
+import os
+import SwiftUI
+import WidgetKit
+
+@MainActor @Observable
+final class AppModel {
+    var cache: AlmanacCache
+    var syncing = false
+    /// A short error shown over the week view; cleared on the next success.
+    var banner: String?
+    private(set) var hasCalendarAccess = false
+    private(set) var accessDenied = false
+    let isSample: Bool
+
+    private let source = EventKitSource()
+    private var storeObserver: NSObjectProtocol?
+    private var iCloudObserver: NSObjectProtocol?
+
+    /// The synced window, which is also how far the calendar scrolls.
+    private static let pastDays = 60
+    private static let futureDays = 400
+    private static let pastWindow = TimeInterval(pastDays) * 86_400
+    private static let futureWindow = TimeInterval(futureDays) * 86_400
+    private static let weatherMaxAge: TimeInterval = 3_600
+    private static let log = Logger(subsystem: "com.nicholai.almanac", category: "sync")
+
+    init(arguments: [String]) {
+        isSample = arguments.contains("-sample")
+        cache = isSample ? SampleData.cache() : CacheStore.load()
+        guard !isSample else { return }
+        refreshAccessState()
+        // Edits from Calendar.app, Fantastical or another device arrive here.
+        storeObserver = NotificationCenter.default.addObserver(
+            forName: .EKEventStoreChanged, object: source.store, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in await self?.sync() }
+        }
+        // Colors the Mac just worked out arrive here on the iPhone.
+        iCloudObserver = NotificationCenter.default.addObserver(
+            forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+            object: NSUbiquitousKeyValueStore.default, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in await self?.sync() }
+        }
+    }
+
+    // MARK: Calendar access
+
+    func requestAccess() async {
+        _ = await source.requestAccess()
+        refreshAccessState()
+        await sync()
+    }
+
+    private func refreshAccessState() {
+        hasCalendarAccess = source.hasAccess
+        accessDenied = source.accessDenied
+    }
+
+    // MARK: Sync
+
+    func sync() async {
+        guard !isSample, !syncing else { return }
+        syncing = true
+        defer { syncing = false }
+
+        ColoringSync.pull(into: &cache)
+        refreshAccessState()
+        if hasCalendarAccess {
+            readCalendars()
+            await classify()
+        }
+        await refreshWeatherIfStale()
+        refreshTarot()
+        save()
+    }
+
+    private func readCalendars() {
+        let now = Date.now
+        cache.updateCalendars(source.calendars())
+        cache.events = source.events(from: now - Self.pastWindow, to: now + Self.futureWindow)
+        cache.lastSync = now
+        cache.lastError = nil
+    }
+
+    /// Only the Mac classifies (with the claude CLI); the iPhone gets the answers through iCloud.
+    private func classify() async {
+        #if os(macOS)
+        guard let classifier = ClaudeClassifier.cli() else { return }
+        let pending = ColorEngine.needsClassification(cache)
+        guard !pending.isEmpty else { return }
+        let answers: [String: String?]
+        do {
+            answers = try await classifier.classify(pending, cache: cache)
+        } catch {
+            Self.log.error("Classification failed: \(String(describing: error), privacy: .public)")
+            return
+        }
+        for event in pending where answers.keys.contains(event.id) {
+            cache.classifications[event.id] = ClassificationEntry(
+                key: ColorEngine.classificationKey(event), categoryId: answers[event.id] ?? nil)
+        }
+        ColoringSync.push(cache)
+        #endif
+    }
+
+    private func refreshWeatherIfStale() async {
+        if let fetched = cache.forecastFetched, Date.now.timeIntervalSince(fetched) < Self.weatherMaxAge { return }
+        guard let location = await LocationFix.current() else { return }
+        if let forecast = try? await WeatherProvider.forecast(latitude: location.latitude, longitude: location.longitude) {
+            cache.forecast = forecast
+            cache.forecastFetched = .now
+        }
+    }
+
+    private func refreshTarot() {
+        #if os(iOS)
+        let draws = TarotSource.readTarotApp()
+        if !draws.isEmpty {
+            TarotSource.mirrorToICloud(draws)
+            cache.tarotDraws = draws
+            return
+        }
+        #endif
+        let mirrored = TarotSource.readICloud()
+        if !mirrored.isEmpty { cache.tarotDraws = mirrored }
+    }
+
+    func save() {
+        guard !isSample else { return }
+        CacheStore.save(cache)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Settings edits to categories and pins; shared with the other device.
+    func saveColoring() {
+        ColoringSync.push(cache)
+        save()
+    }
+
+    // MARK: Editing
+
+    func add(_ parsed: ParsedEvent) async {
+        guard let calendar = calendarFor(hint: parsed.calendarHint) else {
+            banner = "No calendar to add to. Allow calendar access in Settings."
+            return
+        }
+        let start = parsed.start ?? Self.nextWholeHour()
+        let end: Date
+        if let parsedEnd = parsed.end {
+            end = parsedEnd
+        } else if parsed.isAllDay {
+            end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start
+        } else {
+            end = start + 3_600
+        }
+        let new = NewEvent(title: parsed.title.isEmpty ? "New event" : parsed.title,
+                           location: parsed.location, start: start, end: end, isAllDay: parsed.isAllDay,
+                           recurrence: parsed.recurrence, alertMinutes: parsed.alertMinutes)
+        do {
+            _ = try source.insert(new, calendarId: calendar.id)
+            await sync()
+        } catch {
+            banner = "Couldn't add “\(new.title)”: \(error.localizedDescription)"
+        }
+    }
+
+    func update(_ event: CalEvent, with edit: EventEdit, futureEvents: Bool) async {
+        do {
+            try source.update(event, with: edit, futureEvents: futureEvents)
+            await sync()
+        } catch {
+            banner = "Couldn't save “\(event.title)”: \(error.localizedDescription)"
+        }
+    }
+
+    func delete(_ event: CalEvent, futureEvents: Bool) async {
+        do {
+            try source.delete(event, futureEvents: futureEvents)
+            await sync()
+        } catch {
+            banner = "Couldn't delete “\(event.title)”: \(error.localizedDescription)"
+        }
+    }
+
+    func setCategory(_ categoryId: String, for event: CalEvent) {
+        cache.overrides[event.recurringEventId ?? event.id] = categoryId
+        saveColoring()
+    }
+
+    // MARK: Reading
+
+    func color(for event: CalEvent) -> Color {
+        Color(hex: ColorEngine.decide(event, cache: cache).hex)
+    }
+
+    func category(for event: CalEvent) -> EventCategory? {
+        guard let id = ColorEngine.decide(event, cache: cache).categoryId else { return nil }
+        return cache.categories.first { $0.id == id }
+    }
+
+    func categoryHex(_ category: EventCategory) -> String {
+        cache.eventColors[category.colorId] ?? ColorEngine.googlePalette[category.colorId] ?? "#888888"
+    }
+
+    var visibleEvents: [CalEvent] {
+        cache.events.filter { !cache.hiddenCalendarIds.contains($0.calendarId) }
+    }
+
+    func events(on day: Date) -> [CalEvent] {
+        let start = Calendar.current.startOfDay(for: day)
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start
+        return visibleEvents.filter { $0.start < end && $0.end > start }.sorted { $0.start < $1.start }
+    }
+
+    /// Every day the views scroll through, at midnight.
+    static func shownDays(now: Date = .now) -> [Date] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        return (-pastDays...futureDays).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+    }
+
+    func forecast(on day: Date) -> DayForecast? {
+        cache.forecast.first { Calendar.current.isDate($0.date, inSameDayAs: day) }
+    }
+
+    func tarot(on day: Date) -> TarotCard? {
+        TarotSource.draw(on: day, in: cache.tarotDraws).flatMap { TarotDeck.card($0.cardID) }
+    }
+
+    func calendarName(_ id: String) -> String {
+        cache.calendars.first { $0.id == id }?.name ?? ""
+    }
+
+    var writableCalendars: [CalendarInfo] {
+        cache.calendars.filter { $0.canWrite && !cache.hiddenCalendarIds.contains($0.id) }
+    }
+
+    /// "/vacation" picks a calendar by name; otherwise the chosen default, else the shown Google calendar
+    /// with the most events (the system default is often a hidden iCloud calendar).
+    func calendarFor(hint: String?) -> CalendarInfo? {
+        let writable = writableCalendars
+        if let hint = hint?.lowercased(), !hint.isEmpty,
+           let match = writable.first(where: { $0.name.lowercased().hasPrefix(hint) }) {
+            return match
+        }
+        if let chosen = writable.first(where: { $0.id == cache.defaultCalendarId }) { return chosen }
+        let eventCounts = Dictionary(grouping: cache.events, by: \.calendarId).mapValues(\.count)
+        let google = writable.filter { EventKitMapping.isGoogleAccount($0.account) }
+        return google.max { (eventCounts[$0.id] ?? 0) < (eventCounts[$1.id] ?? 0) } ?? writable.first
+    }
+
+    private static func nextWholeHour() -> Date {
+        let calendar = Calendar.current
+        let hour = calendar.dateInterval(of: .hour, for: .now)?.start ?? .now
+        return calendar.date(byAdding: .hour, value: 1, to: hour) ?? .now
+    }
+}

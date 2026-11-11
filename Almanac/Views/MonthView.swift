@@ -1,0 +1,204 @@
+import AlmanacKit
+import SwiftUI
+
+/// Weeks that scroll continuously up and down, snapping to whole weeks; tapping a day opens it.
+struct MonthView: View {
+    let model: AppModel
+    /// Sunday of the top visible week.
+    @Binding var firstDay: Date
+    let onOpenDay: (Date) -> Void
+
+    private static let visibleWeeks = 5
+
+    @State private var weeks = MonthView.shownWeeks()
+    /// The top week, kept by the scroll view itself.
+    @State private var topWeek: Date?
+
+    var body: some View {
+        let focusMonth = Self.focusDate(top: firstDay)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                ForEach(Array(Calendar.current.veryShortWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                    Text(symbol)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.vertical, 6)
+            GeometryReader { geometry in
+                let height = max(geometry.size.height / CGFloat(Self.visibleWeeks), 1)
+                ScrollView(.vertical) {
+                    LazyVStack(spacing: 0) {
+                        ForEach(weeks, id: \.self) { week in
+                            WeekRow(model: model, weekStart: week, focusMonth: focusMonth, height: height, onOpenDay: onOpenDay)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $topWeek, anchor: .top)
+            }
+        }
+        .onAppear { topWeek = shownWeek(firstDay) }
+        .onChange(of: topWeek) { _, week in
+            if let week, week != firstDay { firstDay = week }
+        }
+        .onChange(of: firstDay) { _, day in
+            let target = shownWeek(day)
+            if target != topWeek {
+                withAnimation(.easeInOut(duration: 0.25)) { topWeek = target }
+            }
+        }
+    }
+
+    /// The month the screen is mostly showing: the middle row's Wednesday.
+    static func focusDate(top: Date) -> Date {
+        Calendar.current.date(byAdding: .day, value: 7 * (visibleWeeks / 2) + 3, to: top) ?? top
+    }
+
+    /// The top row that puts a month in focus: the week holding its first day.
+    static func top(forMonthOf day: Date) -> Date {
+        let calendar = Calendar.current
+        let first = calendar.dateInterval(of: .month, for: day)?.start ?? day
+        return weekStart(of: first)
+    }
+
+    static func weekStart(of day: Date) -> Date {
+        var calendar = Calendar.current
+        calendar.firstWeekday = 1
+        return calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
+    }
+
+    static func shownWeeks() -> [Date] {
+        let days = AppModel.shownDays()
+        guard let first = days.first, let last = days.last else { return [] }
+        var weeks: [Date] = []
+        var week = weekStart(of: first)
+        while week <= last {
+            weeks.append(week)
+            week = Calendar.current.date(byAdding: .day, value: 7, to: week) ?? last + 1
+        }
+        return weeks
+    }
+
+    /// The matching week in the scrolled list, so ids compare equal.
+    private func shownWeek(_ day: Date) -> Date? {
+        guard let first = weeks.first else { return nil }
+        let days = Calendar.current.dateComponents([.day], from: first, to: Self.weekStart(of: day)).day ?? 0
+        return weeks[min(max(days / 7, 0), weeks.count - 1)]
+    }
+}
+
+private struct WeekRow: View {
+    let model: AppModel
+    let weekStart: Date
+    let focusMonth: Date
+    let height: CGFloat
+    let onOpenDay: (Date) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<7, id: \.self) { offset in
+                let day = Calendar.current.date(byAdding: .day, value: offset, to: weekStart) ?? weekStart
+                Button { onOpenDay(day) } label: {
+                    MonthCell(model: model, day: day, height: height,
+                              isInFocus: Calendar.current.isDate(day, equalTo: focusMonth, toGranularity: .month))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(height: height)
+        .overlay(alignment: .top) { Theme.line.frame(height: 0.5) }
+    }
+}
+
+private struct MonthCell: View {
+    let model: AppModel
+    let day: Date
+    let height: CGFloat
+    let isInFocus: Bool
+
+    private static let dateRowHeight: CGFloat = 26
+    private static let lineHeight: CGFloat = 15
+    private static let outOfMonthOpacity = 0.4
+
+    private var isToday: Bool { Calendar.current.isDateInToday(day) }
+
+    var body: some View {
+        let events = model.events(on: day)
+        let capacity = max(Int((height - Self.dateRowHeight) / Self.lineHeight), 0)
+        let shown = events.count > capacity ? max(capacity - 1, 0) : events.count
+        VStack(alignment: .leading, spacing: 2) {
+            dateRow
+            ForEach(events.prefix(shown)) { event in
+                line(event)
+            }
+            if shown < events.count {
+                Text("+\(events.count - shown)")
+                    .font(.system(size: 9)).foregroundStyle(Theme.muted)
+                    .padding(.leading, 3)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(2)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .opacity(isInFocus ? 1 : Self.outOfMonthOpacity)
+        .overlay(alignment: .leading) { Theme.line.frame(width: 0.5) }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenSummary(events))
+    }
+
+    #if os(macOS)
+    /// Forecast on the left, date on the right, as in Fantastical.
+    private var dateRow: some View {
+        HStack(spacing: 4) {
+            if let forecast = model.forecast(on: day) {
+                Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor).font(.system(size: 10))
+                Text("\(Int(forecast.high.rounded()))°/\(Int(forecast.low.rounded()))°")
+                    .font(.system(size: 9)).foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 0)
+            dateNumber
+        }
+    }
+    #else
+    private var dateRow: some View { dateNumber }
+    #endif
+
+    private var dateNumber: some View {
+        Text(day.formatted(.dateTime.day()))
+            .font(Theme.serif(13, bold: isToday))
+            .foregroundStyle(isToday ? Theme.ink : Theme.text)
+            .frame(width: 22, height: 22)
+            .background(isToday ? Theme.gold : .clear, in: Circle())
+    }
+
+    private func line(_ event: CalEvent) -> some View {
+        let color = model.color(for: event)
+        return HStack(spacing: 3) {
+            if !event.isAllDay { color.frame(width: 2, height: 10) }
+            Text(event.title)
+                .font(.system(size: 10, weight: event.isAllDay ? .semibold : .regular))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+            #if os(macOS)
+            if !event.isAllDay {
+                Spacer(minLength: 2)
+                Text(event.start.compactTime).font(.system(size: 9)).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            #endif
+        }
+        .padding(.horizontal, event.isAllDay ? 3 : 1)
+        .frame(maxWidth: .infinity, minHeight: Self.lineHeight - 2, alignment: .leading)
+        .background(event.isAllDay ? color.opacity(0.35) : .clear, in: RoundedRectangle(cornerRadius: 3))
+    }
+
+    private func spokenSummary(_ events: [CalEvent]) -> String {
+        let date = day.formatted(.dateTime.weekday(.wide).month(.wide).day())
+        let count = events.isEmpty ? "no events" : events.count == 1 ? "1 event" : "\(events.count) events"
+        return "\(isToday ? "Today, " : "")\(date), \(count)"
+    }
+}

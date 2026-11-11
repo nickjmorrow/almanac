@@ -1,0 +1,41 @@
+import AlmanacKit
+import Foundation
+
+/// Fictional data for screenshots and previews (`-sample`); never written to disk.
+enum SampleData {
+    static func cache(now: Date = .now) -> AlmanacCache {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        func at(_ dayOffset: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            let day = calendar.date(byAdding: .day, value: dayOffset, to: today) ?? today
+            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+        }
+        func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today) ?? today }
+
+        var cache = AlmanacCache()
+        cache.calendars = [
+            CalendarInfo(id: "personal", name: "Personal", colorHex: "#C2A453", defaultReminders: [30], isPrimary: true),
+            CalendarInfo(id: "vacation", name: "Vacation", colorHex: "#4F8A8B"),
+        ]
+        cache.pinnedCalendars = ["vacation": ""]
+        cache.events = [
+            CalEvent(id: "s1", calendarId: "personal", title: "Trivia with Ines", location: "The Tavern", start: at(0, 19), end: at(0, 21), colorId: "3"),
+            CalEvent(id: "s2", calendarId: "personal", title: "Design review", start: at(1, 10), end: at(1, 10, 30), colorId: "5"),
+            CalEvent(id: "s3", calendarId: "personal", title: "Sprint planning", start: at(1, 9), end: at(1, 10, 30), colorId: "5"),
+            CalEvent(id: "s4", calendarId: "personal", title: "Yoga class", start: at(2, 15), end: at(2, 16), colorId: "7"),
+            CalEvent(id: "s5", calendarId: "personal", title: "Dinner with Maya", location: "Corner Bistro", start: at(2, 19), end: at(2, 20, 30), colorId: "3"),
+            CalEvent(id: "s6", calendarId: "personal", title: "Call Theo", start: at(3, 18), end: at(3, 18, 30), colorId: "3"),
+            CalEvent(id: "s7", calendarId: "personal", title: "Team offsite", start: at(4, 9), end: at(4, 17), colorId: "8"),
+            CalEvent(id: "s8", calendarId: "vacation", title: "Long weekend", start: day(5), end: day(7), isAllDay: true),
+            CalEvent(id: "s9", calendarId: "personal", title: "Morning run", start: at(0, 8), end: at(0, 8, 45)),
+        ]
+        cache.forecast = (0..<7).map { offset in
+            let symbols = ["sun.max", "cloud.sun", "cloud.rain", "cloud", "sun.max", "cloud.drizzle", "snowflake"]
+            return DayForecast(date: day(offset), symbol: symbols[offset], high: Double(55 - offset * 2),
+                               low: Double(41 - offset), precipChance: offset == 2 ? 0.7 : 0.1)
+        }
+        cache.tarotDraws = [TarotDraw(cardID: "the-fool", date: at(0, 0, 1)), TarotDraw(cardID: "ace-of-cups", date: at(-1, 0, 1))]
+        cache.lastSync = now
+        return cache
+    }
+}
