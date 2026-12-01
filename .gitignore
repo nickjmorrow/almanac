@@ -30,3 +30,6 @@ design/icon/gold-page*
 design/icon/moon-over-page*
 design/icon/night-page*
 design/questions.html
+
+# Machine-specific values (see .env.example)
+.env

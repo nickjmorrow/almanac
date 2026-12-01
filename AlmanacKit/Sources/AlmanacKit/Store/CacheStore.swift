@@ -4,8 +4,9 @@ import os
 /// Reads and writes `cache.json` in the shared App Group so the widget sees what the app saved.
 public enum CacheStore {
     /// The Mac sandbox only grants team-prefixed group containers to apps outside the App Store.
+    /// The prefix comes from the build's team (Info.plist key AlmanacMacAppGroup, set in project.yml).
     #if os(macOS)
-    public static let appGroup = "ZXYW4ZP89B.com.nicholai.almanac"
+    public static let appGroup = Bundle.main.object(forInfoDictionaryKey: "AlmanacMacAppGroup") as? String ?? "group.com.nicholai.almanac"
     #else
     public static let appGroup = "group.com.nicholai.almanac"
     #endif
