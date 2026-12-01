@@ -114,7 +114,8 @@ struct RootView: View {
     }
 
     private var modeBinding: Binding<CalendarMode> {
-        Binding(get: { shownMode }, set: switchTo)
+        // A closure, not `set: switchTo`: Swift 6.3 crashes generating the thunk for the method reference.
+        Binding(get: { shownMode }, set: { switchTo($0) })
     }
 
     private var title: Date {

@@ -17,11 +17,10 @@ swiftlint lint --quiet
 step "AlmanacKit tests"
 swift test --package-path AlmanacKit
 
-# arm64 only: Apple Silicon simulators are all that's used, and Swift 6.3's x86_64 code generation crashes on RootView.
-step "Build app and widget (iOS Simulator, arm64, unsigned)"
+step "Build app and widget (iOS Simulator, unsigned)"
 xcodegen generate --quiet
 xcodebuild -project Almanac.xcodeproj -scheme Almanac -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/check \
-  ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
+  CODE_SIGNING_ALLOWED=NO -quiet build
 
 printf '\nAll checks passed.\n'
