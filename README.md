@@ -52,14 +52,14 @@ Swift 6, SwiftUI, WidgetKit, EventKit, WeatherKit, BackgroundTasks, iCloud key-v
 
 ### Configure
 
-1. In `project.yml`, set `DEVELOPMENT_TEAM` to your team ID and `bundleIdPrefix` / the bundle identifiers to your own. Update the App Group identifiers to match in `AlmanacKit/Sources/AlmanacKit/Store/CacheStore.swift` and the `.entitlements` files.
+1. Copy `.env.example` to `.env` and set `DEVELOPMENT_TEAM` to your team ID (`generate.sh` reads it; `.env` is gitignored). In `project.yml`, change `bundleIdPrefix` and the bundle identifiers to your own, and update the App Group identifiers to match in `project.yml`, `AlmanacKit/Sources/AlmanacKit/Store/CacheStore.swift` and the `.entitlements` files.
 2. At developer.apple.com, enable WeatherKit under App Services for the app's App ID (the Xcode capability alone isn't enough).
 3. Add your Google account to the device: System Settings → Internet Accounts on the Mac, Settings → Calendar → Accounts on the iPhone.
 
 ### Build and run
 
 ```bash
-xcodegen generate
+./generate.sh
 open Almanac.xcodeproj
 ```
 

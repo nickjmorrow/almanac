@@ -24,6 +24,6 @@ jobs:
           path: AlmanacKit/.build
           key: spm-${{ runner.os }}-${{ hashFiles('AlmanacKit/Package.swift', 'AlmanacKit/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
-      - run: brew install swiftlint xcodegen
+      - run: brew install swiftformat swiftlint xcodegen
       - run: swift --version
       - run: scripts/check
