@@ -6,7 +6,7 @@ A calendar app for iPhone and Mac that sits on top of the Google Calendar accoun
 
 ## What it does
 
-- **Natural-language entry.** Type `dinner with Priya fri 7pm at Bistro` and a live preview shows the parsed title, date, time, location, calendar (`/work`), recurrence (`every mon and wed`) and alert (`remind me 1h before`). The parser runs on device on every keystroke.
+- **Natural-language entry.** Type `dinner with Priya fri 7pm at Bistro` and a live preview shows the parsed title, date, time, location, calendar (`/work`), recurrence (`every other tue`, `2nd friday of every month`, `until 2/5`), date ranges (`mon to wed`) and alert (`remind me 1h before`). The parser runs on device on every keystroke, and keeps a local log of what was typed and how it was read so misreadings can become tests.
 - **Four views.** An agenda list with a week strip that pulls down into a month, a day view, a sideways-scrolling week grid, and a continuously scrolling month. One target serves iPhone (portrait and landscape) and Mac.
 - **Weather, moon and tarot per day.** A 10-day WeatherKit forecast, the moon phase computed from the synodic month, and the day's card drawn in a companion tarot app.
 - **Automatic event colors.** Events without a Google color are sorted into your own categories (Social, Professional, Health and so on) by Claude. Manual overrides and per-calendar pins take precedence, and the results sync between Mac and iPhone through iCloud.

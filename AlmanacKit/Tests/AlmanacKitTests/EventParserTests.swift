@@ -301,12 +301,278 @@ private func parse(_ text: String, now: Date = now) -> ParsedEvent {
     @Test func titleTrimsDanglingWordsAndSpaces() {
         #expect(parse("  meet   Priya on  ").title == "meet Priya")
         #expect(parse("meeting on fri with Priya").title == "meeting with Priya")
+        #expect(parse("piano lessons tuesdays and").title == "piano lessons")
     }
 
     @Test func barePairOfNumbersIsNotATime() {
         let event = parse("top 5 to 10 songs")
         #expect(event.title == "top 5 to 10 songs")
         #expect(event.start == nil)
+    }
+
+    // MARK: Phrasings from Fantastical's help pages
+
+    @Test func locationThenWeekdayThenTime() {
+        let event = parse("Grocery shopping at Corner Market Thursday at 5pm")
+        #expect(event.title == "Grocery shopping")
+        #expect(event.location == "Corner Market")
+        #expect(event.start == at(11, 5, 17))
+    }
+
+    @Test func streetAddressThenTimeThenWeekday() {
+        let event = parse("Lunch with Sam at 123 Main St at 1:30 Monday")
+        #expect(event.title == "Lunch with Sam")
+        #expect(event.location == "123 Main St")
+        #expect(event.start == at(11, 2, 13, 30))
+    }
+
+    @Test func shortWeekdayAndUppercaseSuffix() {
+        let event = parse("Drinks with Lila on Thurs at 7P")
+        #expect(event.title == "Drinks with Lila")
+        #expect(event.start == at(11, 5, 19))
+    }
+
+    @Test func daysOfOneMonthAreAllDay() {
+        let event = parse("Family vacation from August 9-18")
+        #expect(event.title == "Family vacation")
+        #expect(event.isAllDay)
+        #expect(event.start == at(8, 9, year: 2027))
+        #expect(event.end == at(8, 19, year: 2027))
+    }
+
+    @Test func pluralWeekdaysRepeatWithinADateRange() {
+        let event = parse("Piano lessons Tuesdays and Thursdays at 5-6pm from 1/21 to 2/23")
+        #expect(event.title == "Piano lessons")
+        #expect(event.start == at(1, 21, 17, year: 2027))
+        #expect(event.end == at(1, 21, 18, year: 2027))
+        #expect(event.recurrence == Recurrence(.weekly([3, 5]), until: at(2, 23, year: 2027)))
+    }
+
+    @Test func repeatUntilADate() {
+        let event = parse("Lunch every Tuesday until 2/5")
+        #expect(event.title == "Lunch")
+        #expect(event.start == at(11, 3))
+        #expect(event.recurrence == Recurrence(.weekly([3]), until: at(2, 5, year: 2027)))
+    }
+
+    @Test func repeatWithinNamedMonths() {
+        let event = parse("Book Club every Thursday at 6:30PM from November 5 to December 21")
+        #expect(event.title == "Book Club")
+        #expect(event.start == at(11, 5, 18, 30))
+        #expect(event.recurrence == Recurrence(.weekly([5]), until: at(12, 21)))
+    }
+
+    @Test func nthWeekdayOfEveryMonth() {
+        let event = parse("Pizza party on the 2nd Friday of every month at 1pm")
+        #expect(event.title == "Pizza party")
+        #expect(event.start == at(11, 13, 13))
+        #expect(event.recurrence == Recurrence(.monthlyOn(ordinal: 2, weekday: 6)))
+    }
+
+    @Test func lastWeekdayOfTheMonth() {
+        let event = parse("retro last thursday of the month 3pm")
+        #expect(event.title == "retro")
+        #expect(event.start == at(11, 26, 15))
+        #expect(event.recurrence == Recurrence(.monthlyOn(ordinal: Recurrence.lastOrdinal, weekday: 5)))
+    }
+
+    @Test func everyYearOnADate() {
+        let event = parse("Sam's birthday every year on 5/16")
+        #expect(event.title == "Sam's birthday")
+        #expect(event.isAllDay)
+        #expect(event.start == at(5, 16, year: 2027))
+        #expect(event.recurrence == .yearly)
+    }
+
+    @Test func alertPhrases() {
+        #expect(parse("Staff meeting Tuesday 2pm alert 20 min").alertMinutes == 20)
+        #expect(parse("Staff meeting Tuesday 2pm alert 1 hour before").alertMinutes == 60)
+        #expect(parse("Staff meeting Tuesday 2pm alarm 15 min").alertMinutes == 15)
+        let event = parse("Staff meeting Tuesday 2pm with a reminder 10 minutes before")
+        #expect(event.alertMinutes == 10)
+        #expect(event.title == "Staff meeting")
+    }
+
+    @Test func quotedTextIsNotParsed() {
+        let event = parse("\"Prepare for Wacky Wednesday\" on Tuesday at 9pm")
+        #expect(event.title == "Prepare for Wacky Wednesday")
+        #expect(event.start == at(11, 3, 21))
+        #expect(parse("“Friday Night Lights” sat 8pm").title == "Friday Night Lights")
+    }
+
+    @Test func unclosedQuoteIsStillParsed() {
+        let event = parse("\"dinner fri 7pm")
+        #expect(event.start == at(11, 6, 19))
+    }
+
+    // MARK: More days
+
+    @Test func tomorrowShorthandsAndDayAfter() {
+        #expect(parse("sync tom 3pm").start == at(11, 2, 15))
+        #expect(parse("sync tmw 3pm").start == at(11, 2, 15))
+        let event = parse("sync the day after tomorrow")
+        #expect(event.title == "sync")
+        #expect(event.start == at(11, 3))
+    }
+
+    @Test func nextWeekAndNextMonth() {
+        #expect(parse("review next week").start == at(11, 8))
+        #expect(parse("review next week").title == "review")
+        #expect(parse("review next month").start == at(12, 1))
+        #expect(parse("review in 2 months").start == at(1, 1, year: 2027))
+        #expect(parse("hike next weekend").start == at(11, 14))
+    }
+
+    @Test func minutesAndHoursFromNow() {
+        let event = parse("call Theo in 2 hours")
+        #expect(event.title == "call Theo")
+        #expect(event.start == at(11, 1, 12))
+        #expect(event.end == at(11, 1, 13))
+        #expect(parse("leave in 45 min").start == at(11, 1, 10, 45))
+    }
+
+    @Test func datesWithAYear() {
+        #expect(parse("trip dec 25 2027").start == at(12, 25, year: 2027))
+        #expect(parse("trip dec 25, 2027").title == "trip")
+        #expect(parse("trip 25 dec 2027").start == at(12, 25, year: 2027))
+        #expect(parse("trip 12/25/27").start == at(12, 25, year: 2027))
+        #expect(parse("trip 12/25/2027").start == at(12, 25, year: 2027))
+        #expect(parse("trip 2027-12-25").start == at(12, 25, year: 2027))
+    }
+
+    @Test func dayOfMonthWithThe() {
+        let event = parse("rent due on the 15th")
+        #expect(event.title == "rent due")
+        #expect(event.start == at(11, 15))
+        #expect(parse("rent the 5th at 9am").start == at(11, 5, 9))
+        #expect(parse("party the 3rd of december").start == at(12, 3))
+    }
+
+    @Test func ordinalInATitleIsNotADay() {
+        let event = parse("the 2nd interview fri 2pm")
+        #expect(event.title == "the 2nd interview")
+        #expect(event.start == at(11, 6, 14))
+    }
+
+    @Test func stretchesOfDays() {
+        for text in ["conference mon to wed", "conference mon-wed", "conference from mon through wed",
+                     "conference 11/2-11/4", "conference nov 2 - 4", "conference nov 2 to nov 4"] {
+            let event = parse(text)
+            #expect(event.title == "conference", "\(text)")
+            #expect(event.isAllDay, "\(text)")
+            #expect(event.start == at(11, 2), "\(text)")
+            #expect(event.end == at(11, 5), "\(text)")
+        }
+    }
+
+    @Test func untilADayWithoutARepeatIsAStretch() {
+        let event = parse("vacation until fri")
+        #expect(event.title == "vacation")
+        #expect(event.isAllDay)
+        #expect(event.start == at(11, 1))
+        #expect(event.end == at(11, 7))
+        #expect(parse("offsite tomorrow through fri").end == at(11, 7))
+    }
+
+    @Test func allDayKeyword() {
+        let event = parse("conference fri all day")
+        #expect(event.title == "conference")
+        #expect(event.isAllDay)
+        #expect(event.start == at(11, 6))
+        #expect(parse("conference fri all-day").isAllDay)
+    }
+
+    // MARK: More times
+
+    @Test func partsOfTheDay() {
+        #expect(parse("run sat morning").start == at(11, 7, 9))
+        #expect(parse("run sat morning").title == "run")
+        #expect(parse("call this afternoon").start == at(11, 1, 13))
+        #expect(parse("drinks fri evening").start == at(11, 6, 18))
+        #expect(parse("show tomorrow night").start == at(11, 2, 20))
+    }
+
+    @Test func partOfTheDaySettlesABareHour() {
+        #expect(parse("flight tomorrow morning at 7").start == at(11, 2, 7))
+        #expect(parse("show fri night at 10").start == at(11, 6, 22))
+    }
+
+    @Test func partOfTheDayInATitleStaysThere() {
+        let event = parse("morning pages daily 7am")
+        #expect(event.title == "morning pages")
+        #expect(event.start == at(11, 2, 7))
+    }
+
+    @Test func oclockAndCompactTimes() {
+        #expect(parse("tea at 4 o'clock").start == at(11, 1, 16))
+        #expect(parse("tea 4 o’clock").title == "tea")
+        #expect(parse("movie 730pm").start == at(11, 1, 19, 30))
+        #expect(parse("room 930").start == nil)
+    }
+
+    @Test func compoundDurations() {
+        let start = at(11, 2, 18)
+        #expect(parse("climb tomorrow 6pm for 1h30m").end == start + 90 * 60)
+        #expect(parse("climb tomorrow 6pm for 1 hour 30 minutes").end == start + 90 * 60)
+        #expect(parse("climb tomorrow 6pm for 1 hour and 15 min").end == start + 75 * 60)
+        #expect(parse("climb tomorrow 6pm for an hour and a half").end == start + 90 * 60)
+        #expect(parse("climb tomorrow 6pm for half an hour").end == start + 30 * 60)
+        #expect(parse("climb tomorrow 6pm for an hour and a half").title == "climb")
+    }
+
+    @Test func weeksLongIsAllDay() {
+        let event = parse("trip dec 1 for 2 weeks")
+        #expect(event.isAllDay)
+        #expect(event.start == at(12, 1))
+        #expect(event.end == at(12, 15))
+    }
+
+    // MARK: More repeats
+
+    @Test func everyOtherAndEveryN() {
+        let event = parse("gym every other tue 7am")
+        #expect(event.title == "gym")
+        #expect(event.start == at(11, 3, 7))
+        #expect(event.recurrence == Recurrence(.weekly([3]), interval: 2))
+        #expect(parse("payday every 2 weeks fri").recurrence == Recurrence(.weekly([6]), interval: 2))
+        #expect(parse("payday biweekly fri").recurrence == Recurrence(.weekly([6]), interval: 2))
+        #expect(parse("water plants every 3 days 8am").recurrence == Recurrence(.daily, interval: 3))
+        #expect(parse("dentist every 6 months").recurrence == Recurrence(.monthly, interval: 6))
+        #expect(parse("dentist every 6 months").title == "dentist")
+    }
+
+    @Test func everyWeekendAndBareWeekdays() {
+        let event = parse("long run every weekend 8am")
+        #expect(event.recurrence == .weekly([7, 1]))
+        #expect(event.start == at(11, 7, 8))
+        #expect(parse("standup weekdays 9am").recurrence == .weekdays)
+        #expect(parse("gym on tuesdays 7am").recurrence == .weekly([3]))
+        #expect(parse("gym on tuesdays 7am").title == "gym")
+    }
+
+    // MARK: More places
+
+    @Test func withAfterAPlaceGoesBackToTheTitle() {
+        let event = parse("dinner at Bistro with Priya fri 7pm")
+        #expect(event.title == "dinner with Priya")
+        #expect(event.location == "Bistro")
+        #expect(event.start == at(11, 6, 19))
+    }
+
+    @Test func atSign() {
+        let event = parse("coffee @Bean House 3pm")
+        #expect(event.title == "coffee")
+        #expect(event.location == "Bean House")
+        #expect(event.start == at(11, 1, 15))
+        #expect(parse("coffee @3pm").start == at(11, 1, 15))
+        #expect(parse("coffee @3pm").location == nil)
+    }
+
+    @Test func rruleStringsWithIntervalEndAndOrdinal() {
+        #expect(Recurrence(.weekly([3]), interval: 2).rrule == "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU")
+        #expect(Recurrence(.monthlyOn(ordinal: 2, weekday: 6)).rrule == "RRULE:FREQ=MONTHLY;BYDAY=2FR")
+        #expect(Recurrence(.monthlyOn(ordinal: Recurrence.lastOrdinal, weekday: 5)).rrule == "RRULE:FREQ=MONTHLY;BYDAY=-1TH")
+        #expect(Recurrence(.daily, until: at(12, 21)).rrule == "RRULE:FREQ=DAILY;UNTIL=20261221T050000Z")
     }
 
     @Test func rruleStrings() {

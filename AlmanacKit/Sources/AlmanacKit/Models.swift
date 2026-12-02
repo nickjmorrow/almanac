@@ -40,10 +40,12 @@ public struct CalEvent: Codable, Hashable, Identifiable, Sendable {
     public var recurringEventId: String?
     /// Minutes before; nil means the calendar's default reminders.
     public var reminders: [Int]?
+    /// The event's own link field; Outlook and some Zoom invites put the meeting link here.
+    public var url: String?
 
     public init(id: String, calendarId: String, title: String, location: String? = nil, notes: String? = nil,
                 start: Date, end: Date, isAllDay: Bool = false, colorId: String? = nil,
-                recurringEventId: String? = nil, reminders: [Int]? = nil) {
+                recurringEventId: String? = nil, reminders: [Int]? = nil, url: String? = nil) {
         self.id = id
         self.calendarId = calendarId
         self.title = title
@@ -55,6 +57,12 @@ public struct CalEvent: Codable, Hashable, Identifiable, Sendable {
         self.colorId = colorId
         self.recurringEventId = recurringEventId
         self.reminders = reminders
+        self.url = url
+    }
+
+    /// The video-call link to join, if the event has one.
+    public var conference: ConferenceLink? {
+        Conference.link(url: url, location: location, notes: notes)
     }
 }
 

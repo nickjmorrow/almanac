@@ -50,7 +50,7 @@ struct AlmanacApp: App {
                     .keyboardShortcut("n")
             }
             CommandMenu("Calendar") {
-                Button("Refresh") { Task { await model.sync() } }.keyboardShortcut("r")
+                Button("Refresh") { model.startRefresh() }.keyboardShortcut("r")
             }
         }
         #endif

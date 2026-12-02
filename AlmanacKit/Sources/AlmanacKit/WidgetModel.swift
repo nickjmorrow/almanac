@@ -6,7 +6,7 @@ public struct WidgetContent: Sendable {
         public var colorHex: String
         public var time: String
         public var title: String
-        /// "TOMORROW" or "WED", on the first row of each day after today.
+        /// "Tomorrow" or "Wed, Nov 4", on the first row of each day after today.
         public var startsDay: String?
     }
 
@@ -57,7 +57,7 @@ public enum WidgetModel {
             let day = shownDay(event, today: today, calendar: calendar)
             var label: String?
             if day != lastDay {
-                label = day == tomorrow ? "TOMORROW" : day.formatted(dayStyle.weekday(.abbreviated).month(.abbreviated).day()).uppercased()
+                label = day == tomorrow ? "Tomorrow" : day.formatted(dayStyle.weekday(.abbreviated).month(.abbreviated).day())
                 lastDay = day
             }
             rows.append(WidgetContent.Row(colorHex: ColorEngine.decide(event, cache: cache).hex,

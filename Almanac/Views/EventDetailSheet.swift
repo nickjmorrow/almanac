@@ -13,6 +13,8 @@ struct EventDetailSheet: View {
     @State private var end: Date
     @State private var isAllDay: Bool
     @State private var askingSeriesFor: SeriesAction?
+    /// Notes are read as rendered text; editing shows the raw text, so saving never rewrites HTML you didn't touch.
+    @State private var isEditingNotes = false
 
     private enum SeriesAction { case save, delete }
 
@@ -34,6 +36,13 @@ struct EventDetailSheet: View {
                 Section {
                     TextField("Title", text: $title).font(Theme.serif(20, bold: true)).foregroundStyle(Theme.gold)
                     TextField("Location", text: $location)
+                }
+                if let link = event.conference {
+                    Section {
+                        JoinButton(link: link)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
                 }
                 Section {
                     Toggle("All day", isOn: $isAllDay)
@@ -57,12 +66,30 @@ struct EventDetailSheet: View {
                         .labelsHidden()
                         .fixedSize()
                     }
+                    LabeledContent("Color from", value: colorSourceText)
                     if let reminders = remindersText {
                         LabeledContent("Alerts", value: reminders)
                     }
                 }
                 Section {
-                    TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...8)
+                    if isEditingNotes || notes.isEmpty {
+                        TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...8)
+                    } else {
+                        Text(NoteText.attributed(notes))
+                            .tint(Theme.gold)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } header: {
+                    if !notes.isEmpty {
+                        HStack {
+                            Text("Notes")
+                            Spacer()
+                            Button(isEditingNotes ? "Done" : "Edit") { isEditingNotes.toggle() }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(Theme.gold)
+                        }
+                    }
                 }
                 Section {
                     Button("Delete Event", role: .destructive) { requestDelete() }
@@ -90,6 +117,15 @@ struct EventDetailSheet: View {
 
     private var seriesDialogShown: Binding<Bool> {
         Binding(get: { askingSeriesFor != nil }, set: { if !$0 { askingSeriesFor = nil } })
+    }
+
+    private var colorSourceText: String {
+        switch ColorEngine.decide(event, cache: model.cache).source {
+        case .google: "Google event color"
+        case .override: "Set by you"
+        case .claude: "Claude"
+        case .calendar: model.cache.pinnedCalendars[event.calendarId].map { $0.isEmpty ? "Calendar color" : "Calendar rule" } ?? "Calendar color"
+        }
     }
 
     private var categoryBinding: Binding<String?> {

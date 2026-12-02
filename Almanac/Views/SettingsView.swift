@@ -134,6 +134,7 @@ struct SettingsView: View {
             #else
             LabeledContent("Claude", value: "Runs on your Mac")
             #endif
+            NavigationLink("Coloring Rules") { ColoringRulesView(model: model) }
         } header: {
             Text("Auto-coloring")
         } footer: {

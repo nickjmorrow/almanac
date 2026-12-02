@@ -33,66 +33,51 @@ struct TodayWidgetView: View {
 
     var body: some View {
         let content = entry.content
-        HStack(spacing: 12) {
-            if let cardID = entry.cardID, let image = cardImage(cardID) {
+        let image = entry.cardID.flatMap(cardImage)
+        HStack(spacing: 0) {
+            if let image {
                 image.resizable().aspectRatio(contentMode: .fill)
-                    .frame(width: 76, height: 134)
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .frame(width: 71, height: 126)
+                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .stroke(Plate.brass.opacity(0.55), lineWidth: 0.6))
+                    .padding(.leading, 17)
+                PlateDivider()
+                    .padding(.vertical, 23)
+                    .padding(.horizontal, 9)
             }
             VStack(alignment: .leading, spacing: 0) {
-                header(content)
-                if content.rows.isEmpty {
-                    Text("Nothing coming up")
-                        .font(Theme.serif(15))
-                        .foregroundStyle(Theme.muted)
-                        .padding(.top, 10)
-                } else {
-                    FittingStack(spacing: 4) {
-                        ForEach(content.lines, id: \.self) { line in
-                            switch line {
-                            case .day(let label):
-                                DayLabel(text: label).layoutValue(key: IsDayLabel.self, value: true)
-                            case .event(let row):
-                                HStack(spacing: 6) {
-                                    RoundedRectangle(cornerRadius: 1).fill(Color(hex: row.colorHex)).frame(width: 3, height: 12)
-                                    Text(row.time).font(.system(size: 11)).foregroundStyle(Theme.muted)
-                                        .frame(width: 54, alignment: .leading)
-                                    Text(row.title).font(.system(size: 12)).foregroundStyle(Theme.text).lineLimit(1)
-                                }
-                            }
-                        }
-                    }
-                    .clipped()
-                    .padding(.top, 8)
-                }
-                Spacer(minLength: 0)
+                Eyebrow { header(content, showCardName: image == nil) }
+                SectionLabel(text: content.heading).padding(.top, PlateMetrics.labelGap)
+                EventTimeline(lines: content.timelineLines(maxEvents: 3))
+                    .padding(.top, PlateMetrics.timelineGap)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, image == nil ? Plate.leading : 4)
+            .padding(.trailing, 14)
+            .padding(.top, PlateMetrics.top)
+            .padding(.bottom, PlateMetrics.bottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 14))
-        .containerBackground(Theme.ink, for: .widget)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(PlateFrame())
+        .containerBackground(Plate.ink, for: .widget)
         .widgetURL(URL(string: "almanac://today"))
     }
 
-    private func header(_ content: WidgetContent) -> some View {
-        HStack(spacing: 4) {
-            Text(content.dayLabel)
-            if let symbol = content.weatherSymbol, let temps = content.temperatures {
-                Text("·")
-                Image(systemName: symbol)
-                Text(temps)
-            }
+    @ViewBuilder
+    private func header(_ content: WidgetContent, showCardName: Bool) -> some View {
+        Text(content.dayLabel)
+        if let symbol = content.weatherSymbol, let temps = content.temperatures {
             Text("·")
-            Image(systemName: content.moonSymbol)
-            if let card = content.cardName {
-                Text("·")
-                Text(card.uppercased()).lineLimit(1)
-            }
+            Image(systemName: symbol)
+            Text(temps).monospacedDigit()
         }
-        .font(.system(size: 9, weight: .semibold))
-        .foregroundStyle(Theme.gold.opacity(0.8))
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
+        Text("·")
+        Image(systemName: content.moonSymbol)
+        if showCardName, let card = content.cardName {
+            Text("·")
+            Text(card)
+        }
     }
 
     private func cardImage(_ id: String) -> Image? {
@@ -117,97 +102,35 @@ struct TodayWidget: Widget {
     }
 }
 
-/// Small: just what's coming up.
+/// Small: just what's coming up, hung off a brass timeline.
 struct NextWidgetView: View {
     let entry: TodayEntry
 
     var body: some View {
         let content = entry.content
         VStack(alignment: .leading, spacing: 0) {
-            Text(content.dayLabel)
-                .font(.system(size: 9, weight: .semibold))
-                .kerning(0.6)
-                .foregroundStyle(Theme.gold.opacity(0.8))
-                .lineLimit(1)
-            if content.rows.isEmpty {
-                Text("Nothing coming up")
-                    .font(Theme.serif(14))
-                    .foregroundStyle(Theme.muted)
-                    .padding(.top, 8)
-            } else {
-                FittingStack(spacing: 5) {
-                    ForEach(content.lines, id: \.self) { line in
-                        switch line {
-                        case .day(let label):
-                            DayLabel(text: label).layoutValue(key: IsDayLabel.self, value: true)
-                        case .event(let row):
-                            HStack(alignment: .top, spacing: 6) {
-                                RoundedRectangle(cornerRadius: 1).fill(Color(hex: row.colorHex)).frame(width: 3, height: 24)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(row.time).font(.system(size: 9)).foregroundStyle(Theme.muted)
-                                    Text(row.title).font(.system(size: 11)).foregroundStyle(Theme.text).lineLimit(1)
-                                }
-                            }
-                        }
-                    }
-                }
-                .clipped()
-                .padding(.top, 8)
-            }
+            Eyebrow { Text(content.dayLabel) }
+            SectionLabel(text: content.heading).padding(.top, PlateMetrics.labelGap)
+            EventTimeline(lines: content.timelineLines(maxEvents: 3))
+                .padding(.top, PlateMetrics.timelineGap)
         }
+        .padding(.leading, Plate.leading)
+        .padding(.trailing, 12)
+        .padding(.top, PlateMetrics.top)
+        .padding(.bottom, PlateMetrics.bottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(14)
-        .containerBackground(Theme.ink, for: .widget)
+        .background(PlateFrame())
+        .containerBackground(Plate.ink, for: .widget)
         .widgetURL(URL(string: "almanac://today"))
     }
 }
 
-private struct DayLabel: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.system(size: 9, weight: .semibold))
-            .kerning(0.6)
-            .foregroundStyle(Theme.muted)
-            .lineLimit(1)
-            .padding(.top, 2)
-    }
-}
-
-private struct IsDayLabel: LayoutValueKey {
-    static let defaultValue = false
-}
-
-/// Stacks lines top-down and leaves out whatever doesn't fully fit, so the list fills any widget size.
-/// A day label is only shown when the event under it fits too.
-private struct FittingStack: Layout {
-    var spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)) }
-        var y = bounds.minY
-        var isFull = false
-        for index in subviews.indices {
-            var needed = sizes[index].height
-            if subviews[index][IsDayLabel.self], index + 1 < subviews.count {
-                needed += spacing + sizes[index + 1].height
-            }
-            if isFull || y + needed > bounds.maxY {
-                isFull = true
-                // Out of the way; the widget clips it.
-                subviews[index].place(at: CGPoint(x: bounds.minX, y: bounds.maxY + 1_000), proposal: .zero)
-                continue
-            }
-            subviews[index].place(at: CGPoint(x: bounds.minX, y: y),
-                                  proposal: ProposedViewSize(width: bounds.width, height: sizes[index].height))
-            y += sizes[index].height + spacing
-        }
-    }
+/// Vertical rhythm from the mockup (158pt tall): eyebrow baseline 30, label baseline 46, line 56 to 144.
+enum PlateMetrics {
+    static let top: CGFloat = 22
+    static let labelGap: CGFloat = 2
+    static let timelineGap: CGFloat = 6
+    static let bottom: CGFloat = 14
 }
 
 struct NextWidget: Widget {

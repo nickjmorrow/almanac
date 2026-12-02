@@ -64,7 +64,7 @@ private func event(_ id: String, _ start: Date, _ end: Date, colorId: String? = 
         event("dentist", at(2, 9), at(2, 10)),
     ]
     let content = WidgetModel.entry(cache: cache(events), now: at(0, 20), calendar: local)
-    #expect(content.rows.map(\.startsDay) == ["TOMORROW", nil, "TUE, NOV 3"])
+    #expect(content.rows.map(\.startsDay) == ["Tomorrow", nil, "Tue, Nov 3"])
     #expect(content.reloadAt == at(1, 0))
 }
 
@@ -76,7 +76,7 @@ private func event(_ id: String, _ start: Date, _ end: Date, colorId: String? = 
     ]
     let content = WidgetModel.entry(cache: cache(events), now: at(0, 10), calendar: local)
     let row = { (title: String) in content.rows.first { $0.title == title }! }
-    #expect(content.lines == [.event(row("a")), .day("TOMORROW"), .event(row("standup")), .event(row("review"))])
+    #expect(content.lines == [.event(row("a")), .day("Tomorrow"), .event(row("standup")), .event(row("review"))])
 }
 
 @Test func atMostEightRows() {

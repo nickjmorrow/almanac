@@ -102,11 +102,13 @@ private struct AgendaDaySection: View {
             Image(systemName: MoonPhase.on(section.day).symbol)
                 .font(.system(size: 10))
                 .foregroundStyle(Theme.muted)
+                .help(Tooltip.moon(section.day))
             if let card = model.tarot(on: section.day), let image = Image(fileURL: TarotDeck.imageURL(card.id)) {
                 image.resizable().aspectRatio(contentMode: .fill)
                     .frame(width: 11, height: 18)
                     .clipShape(RoundedRectangle(cornerRadius: 1.5))
                     .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(Theme.gold.opacity(0.6), lineWidth: 0.5))
+                    .help(Tooltip.card(card))
             }
         }
         .padding(.top, 14)
@@ -116,6 +118,17 @@ private struct AgendaDaySection: View {
     }
 
     private func row(_ event: CalEvent) -> some View {
+        let link = event.conference
+        return HStack(alignment: .center, spacing: 8) {
+            rowButton(event, link: link)
+            // Only today's calls that haven't ended, so the list isn't a column of buttons.
+            if let link, isToday, event.end > .now {
+                JoinButton(link: link, style: .pill)
+            }
+        }
+    }
+
+    private func rowButton(_ event: CalEvent, link: ConferenceLink?) -> some View {
         Button { onSelectEvent(event) } label: {
             HStack(alignment: .top, spacing: 10) {
                 Circle().fill(model.color(for: event)).frame(width: 9, height: 9).padding(.top, 4)
@@ -127,8 +140,8 @@ private struct AgendaDaySection: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(2)
-                    if let location = event.location, !location.isEmpty {
-                        Text(location).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
+                    if let place = place(event, link: link) {
+                        Text(place).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
@@ -138,5 +151,12 @@ private struct AgendaDaySection: View {
             .opacity(event.end < .now ? 0.5 : 1)
         }
         .buttonStyle(.plain)
+    }
+
+    /// The location, or the service's name in place of a bare meeting URL.
+    private func place(_ event: CalEvent, link: ConferenceLink?) -> String? {
+        guard let location = event.location, !location.isEmpty else { return link?.service.name }
+        if let link, link.isWholeLocation(location) { return link.service.name }
+        return location
     }
 }

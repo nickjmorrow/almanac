@@ -69,6 +69,15 @@ public final class EventKitSource {
         (try? await store.requestFullAccessToEvents()) ?? false
     }
 
+    /// Asks the system to fetch from Google now instead of on its own schedule.
+    /// New data arrives later as an EKEventStoreChanged notification.
+    /// Runs off the caller's thread: the call can block for a moment.
+    public func refreshRemote() async {
+        // EKEventStore is safe to use from any thread but isn't marked Sendable.
+        nonisolated(unsafe) let store = store
+        await Task.detached { store.refreshSourcesIfNecessary() }.value
+    }
+
     public func calendars() -> [CalendarInfo] {
         let defaultId = store.defaultCalendarForNewEvents?.calendarIdentifier
         return store.calendars(for: .event).map { calendar in
@@ -148,7 +157,8 @@ public final class EventKitSource {
                         end: end,
                         isAllDay: event.isAllDay,
                         recurringEventId: event.hasRecurrenceRules ? external : nil,
-                        reminders: EventKitMapping.minutes(event.alarms))
+                        reminders: EventKitMapping.minutes(event.alarms),
+                        url: event.url?.absoluteString)
     }
 }
 
@@ -164,25 +174,31 @@ public enum EventKitMapping {
         return (String(id[..<bar]), Date(timeIntervalSince1970: seconds))
     }
 
-    public static func rule(_ recurrence: Recurrence) -> EKRecurrenceRule {
-        switch recurrence {
+    public static func rule(_ recurrence: Recurrence, calendar: Calendar = .current) -> EKRecurrenceRule {
+        // `until` is the start of the last day; an occurrence later that day still counts.
+        let end = recurrence.until
+            .map { (calendar.date(byAdding: .day, value: 1, to: $0) ?? $0).addingTimeInterval(-1) }
+            .map { EKRecurrenceEnd(end: $0) }
+        let interval = recurrence.interval
+        func rule(_ frequency: EKRecurrenceFrequency, on days: [EKRecurrenceDayOfWeek]? = nil) -> EKRecurrenceRule {
+            EKRecurrenceRule(recurrenceWith: frequency, interval: interval, daysOfTheWeek: days, daysOfTheMonth: nil,
+                             monthsOfTheYear: nil, weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil, end: end)
+        }
+        switch recurrence.pattern {
         case .daily:
-            return EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)
+            return rule(.daily)
         case .weekdays:
             let days: [EKWeekday] = [.monday, .tuesday, .wednesday, .thursday, .friday]
-            return weekly(days.map { EKRecurrenceDayOfWeek($0) })
+            return rule(.weekly, on: days.map { EKRecurrenceDayOfWeek($0) })
         case .weekly(let weekdays):
-            return weekly(weekdays.compactMap { EKWeekday(rawValue: $0) }.map { EKRecurrenceDayOfWeek($0) })
+            return rule(.weekly, on: weekdays.compactMap { EKWeekday(rawValue: $0) }.map { EKRecurrenceDayOfWeek($0) })
         case .monthly:
-            return EKRecurrenceRule(recurrenceWith: .monthly, interval: 1, end: nil)
+            return rule(.monthly)
+        case .monthlyOn(let ordinal, let weekday):
+            return rule(.monthly, on: EKWeekday(rawValue: weekday).map { [EKRecurrenceDayOfWeek($0, weekNumber: ordinal)] })
         case .yearly:
-            return EKRecurrenceRule(recurrenceWith: .yearly, interval: 1, end: nil)
+            return rule(.yearly)
         }
-    }
-
-    private static func weekly(_ days: [EKRecurrenceDayOfWeek]) -> EKRecurrenceRule {
-        EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, daysOfTheWeek: days, daysOfTheMonth: nil,
-                         monthsOfTheYear: nil, weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil, end: nil)
     }
 
     /// Minutes before the start, from relative alarms.

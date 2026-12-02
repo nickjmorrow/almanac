@@ -18,6 +18,7 @@ struct RootView: View {
     @State private var isTickerExpanded = false
     @State private var selectedEvent: CalEvent?
     @State private var selectedDay: DaySelection?
+    @State private var draggedSlot: SlotSelection?
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -64,6 +65,7 @@ struct RootView: View {
         .sheet(isPresented: $showingAdd) { AddEventSheet(model: model) }
         #endif
         .sheet(isPresented: $showingSettings) { SettingsView(model: model) }
+        .sheet(item: $draggedSlot) { AddEventSheet(model: model, slot: $0.interval) }
         .sheet(item: $selectedEvent) { EventDetailSheet(model: model, event: $0) }
         .sheet(item: $selectedDay) { DaySheet(model: model, day: $0.date, onSelectEvent: { event in
             selectedDay = nil
@@ -86,7 +88,8 @@ struct RootView: View {
             case .day, .week:
                 WeekView(model: model, firstDay: $firstDay, dayCount: shownMode == .day ? 1 : 7,
                          onSelectEvent: { selectedEvent = $0 },
-                         onSelectDay: { selectedDay = DaySelection(date: $0) })
+                         onSelectDay: { selectedDay = DaySelection(date: $0) },
+                         onCreate: { draggedSlot = SlotSelection(interval: $0) })
             }
         } else {
             AccessPrompt(model: model)
@@ -192,6 +195,11 @@ struct DaySelection: Identifiable {
     var id: Date { date }
 }
 
+struct SlotSelection: Identifiable {
+    let interval: DateInterval
+    var id: Date { interval.start }
+}
+
 private struct Navigation: View {
     let onStep: (Int) -> Void
     let onToday: () -> Void
@@ -245,7 +253,7 @@ private struct MacToolbar: View {
                 if let status = statusText(model) {
                     Text(status).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
-                if model.syncing { ProgressView().controlSize(.small) }
+                RefreshButton(model: model)
             }
             ModePicker(mode: $mode, modes: modes).frame(width: 240)
         }
@@ -274,6 +282,7 @@ private struct TopBar: View {
                 status
                 ModePicker(mode: $mode, modes: modes).fixedSize()
                 Navigation(onStep: onStep, onToday: onToday)
+                RefreshButton(model: model)
                 settingsButton
             }
             VStack(spacing: 8) {
@@ -282,6 +291,7 @@ private struct TopBar: View {
                     Spacer(minLength: 8)
                     status
                     Navigation(onStep: onStep, onToday: onToday)
+                    RefreshButton(model: model)
                     settingsButton
                 }
                 ModePicker(mode: $mode, modes: modes)
@@ -305,7 +315,6 @@ private struct TopBar: View {
         if let status = statusText(model) {
             Text(status).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
         }
-        if model.syncing { ProgressView().controlSize(.small) }
     }
 
     private var settingsButton: some View {
@@ -387,5 +396,27 @@ private struct Banner: View {
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.gold.opacity(0.5)))
         .padding(.horizontal, 16)
+    }
+}
+
+/// Refetches from the calendars; a spinner stands in for it from the click until the fetch is read.
+private struct RefreshButton: View {
+    let model: AppModel
+
+    var body: some View {
+        Button { model.startRefresh() } label: {
+            ZStack {
+                if model.refreshing || model.syncing {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "arrow.clockwise")
+                }
+            }
+            .frame(width: 28, height: 28)
+            .contentShape(Rectangle())
+        }
+        .disabled(model.refreshing || model.isSample)
+        .accessibilityLabel("Refresh")
+        .help("Refresh from calendars (⌘R)")
     }
 }

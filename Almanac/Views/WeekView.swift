@@ -8,8 +8,10 @@ struct WeekView: View {
     let dayCount: Int
     let onSelectEvent: (CalEvent) -> Void
     let onSelectDay: (Date) -> Void
+    let onCreate: (DateInterval) -> Void
 
     static let hourHeight: CGFloat = 48
+    private static let gridSpace = "week-grid"
     #if os(macOS)
     /// Hour labels sit on both edges on the Mac, where the columns are wide enough to read across.
     private static let gutterWidth: CGFloat = 56
@@ -53,19 +55,25 @@ struct WeekView: View {
                             HourGutter(width: Self.gutterWidth, showsNow: Self.gutterCount > 1)
                             ScrollView(.horizontal) {
                                 LazyHStack(spacing: 0) {
-                                    ForEach(days, id: \.self) { day in
-                                        DayColumn(model: model, day: day, onSelectEvent: onSelectEvent)
+                                    ForEach(Array(days.enumerated()), id: \.element) { index, day in
+                                        DayColumn(model: model, day: day, onSelectEvent: onSelectEvent, onCreate: onCreate)
                                             .frame(width: width, height: Self.hourHeight * 24)
+                                            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.gridSpace)).minX }) { minX in
+                                                // The column straddling the left edge says where the grid really is.
+                                                // The scroll view's own contentOffset drifts from what's drawn after
+                                                // long programmatic jumps, which put the header on the wrong days.
+                                                if minX <= 0, minX > -width {
+                                                    scroll.x = CGFloat(index) * width - minX
+                                                }
+                                            }
                                     }
                                 }
                                 .scrollTargetLayout()
                             }
+                            .coordinateSpace(.named(Self.gridSpace))
                             .scrollIndicators(.hidden)
                             .scrollTargetBehavior(.viewAligned)
                             .scrollPosition(id: $leadingDay, anchor: .leading)
-                            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in
-                                scroll.x = x
-                            }
                             #if os(macOS)
                             HourGutter(width: Self.gutterWidth, isTrailing: true, showsNow: true)
                             #endif
@@ -227,6 +235,10 @@ private struct DayColumn: View {
     let model: AppModel
     let day: Date
     let onSelectEvent: (CalEvent) -> Void
+    let onCreate: (DateInterval) -> Void
+
+    /// The range being dragged out, shown until the mouse or finger lets go.
+    @State private var draft: DateInterval?
 
     var body: some View {
         GeometryReader { geometry in
@@ -239,6 +251,8 @@ private struct DayColumn: View {
                     }
                 }
                 .frame(height: WeekView.hourHeight * 24)
+                .contentShape(Rectangle())
+                .gesture(createGesture)
                 Theme.line.frame(width: 0.5).frame(maxHeight: .infinity)
 
                 ForEach(DayLayout.place(model.events(on: day), on: day)) { placed in
@@ -252,6 +266,13 @@ private struct DayColumn: View {
                     .offset(x: columnWidth * CGFloat(placed.column) + 1, y: offset(placed.start))
                 }
 
+                if let draft {
+                    DraftBlock(interval: draft)
+                        .frame(width: max(width - 2, 0), height: offset(draft.end) - offset(draft.start))
+                        .offset(x: 1, y: offset(draft.start))
+                        .allowsHitTesting(false)
+                }
+
                 if Calendar.current.isDateInToday(day) {
                     TimelineView(.everyMinute) { context in
                         NowLine().offset(y: offset(context.date) - 3)
@@ -261,6 +282,36 @@ private struct DayColumn: View {
         }
         .frame(maxWidth: .infinity)
         .background(Calendar.current.isDateInToday(day) ? Theme.panel : Color.clear)
+    }
+
+    #if os(macOS)
+    private var createGesture: some Gesture {
+        DragGesture(minimumDistance: 4)
+            .onChanged { draft = slot($0) }
+            .onEnded { value in
+                draft = nil
+                onCreate(slot(value))
+            }
+    }
+    #else
+    /// A hold first, so a plain swipe still scrolls the grid.
+    private var createGesture: some Gesture {
+        LongPressGesture(minimumDuration: 0.3)
+            .sequenced(before: DragGesture(minimumDistance: 0))
+            .onChanged { value in
+                if case .second(true, let drag?) = value { draft = slot(drag) }
+            }
+            .onEnded { value in
+                draft = nil
+                if case .second(true, let drag?) = value { onCreate(slot(drag)) }
+            }
+    }
+    #endif
+
+    private func slot(_ drag: DragGesture.Value) -> DateInterval {
+        DragSlot.interval(on: day,
+                          fromMinute: drag.startLocation.y / WeekView.hourHeight * 60,
+                          toMinute: drag.location.y / WeekView.hourHeight * 60)
     }
 
     /// Wall-clock position, so days when clocks change still line up with the hour labels.
@@ -276,6 +327,26 @@ private struct DayColumn: View {
 
     private func height(_ placed: PlacedEvent) -> CGFloat {
         max(offset(placed.end) - offset(placed.start) - 1, 16)
+    }
+}
+
+private struct DraftBlock: View {
+    let interval: DateInterval
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Theme.gold.frame(width: 3)
+            Text(interval.start.formatted(date: .omitted, time: .shortened) + " – " + interval.end.formatted(date: .omitted, time: .shortened))
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 2)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.gold.opacity(0.3))
+        .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 }
 

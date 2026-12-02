@@ -35,6 +35,21 @@ import Testing
     #expect(EventKitMapping.rule(.yearly).frequency == .yearly)
 }
 
+@Test func ruleCarriesIntervalAndEndOfLastDay() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/New_York")!
+    let lastDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 2, day: 5)))
+    let rule = EventKitMapping.rule(Recurrence(.weekly([3]), interval: 2, until: lastDay), calendar: calendar)
+    #expect(rule.interval == 2)
+    #expect(rule.recurrenceEnd?.endDate == lastDay.addingTimeInterval(24 * 3_600 - 1))
+}
+
+@Test func nthWeekdayRuleUsesWeekNumber() {
+    let rule = EventKitMapping.rule(Recurrence(.monthlyOn(ordinal: 2, weekday: 6)))
+    #expect(rule.frequency == .monthly)
+    #expect(rule.daysOfTheWeek == [EKRecurrenceDayOfWeek(.friday, weekNumber: 2)])
+}
+
 @Test func alarmsBecomeMinutesBefore() {
     #expect(EventKitMapping.minutes([EKAlarm(relativeOffset: -1800), EKAlarm(relativeOffset: 0)]) == [30, 0])
     #expect(EventKitMapping.minutes(nil) == [])

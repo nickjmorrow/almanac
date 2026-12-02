@@ -63,7 +63,7 @@ public enum ColorEngine {
         }
     }
 
-    static func seriesId(_ e: CalEvent) -> String { e.recurringEventId ?? e.id }
+    public static func seriesId(_ e: CalEvent) -> String { e.recurringEventId ?? e.id }
 
     static func hex(_ category: EventCategory, cache: AlmanacCache) -> String {
         hex(category.colorId, cache: cache) ?? googlePalette["8"]!

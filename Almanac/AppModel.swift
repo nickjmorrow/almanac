@@ -10,6 +10,10 @@ import WidgetKit
 final class AppModel {
     var cache: AlmanacCache
     var syncing = false
+    /// True from the click of the refresh button until Google's answer is read (or a few seconds pass).
+    private(set) var refreshing = false
+    /// Counts EKEventStoreChanged notifications, so a refresh can tell when new data has landed.
+    private var storeChanges = 0
     /// A short error shown over the week view; cleared on the next success.
     var banner: String?
     private(set) var hasCalendarAccess = false
@@ -26,6 +30,9 @@ final class AppModel {
     private static let pastWindow = TimeInterval(pastDays) * 86_400
     private static let futureWindow = TimeInterval(futureDays) * 86_400
     private static let weatherMaxAge: TimeInterval = 3_600
+    private static let refreshWait: TimeInterval = 4
+    /// Long enough to read as "it did something" even when nothing changed.
+    private static let minimumSpin: TimeInterval = 0.6
     private static let log = Logger(subsystem: "com.nicholai.almanac", category: "sync")
 
     init(arguments: [String]) {
@@ -37,7 +44,10 @@ final class AppModel {
         storeObserver = NotificationCenter.default.addObserver(
             forName: .EKEventStoreChanged, object: source.store, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in await self?.sync() }
+            Task { @MainActor in
+                self?.storeChanges += 1
+                await self?.sync()
+            }
         }
         // Colors the Mac just worked out arrive here on the iPhone.
         iCloudObserver = NotificationCenter.default.addObserver(
@@ -77,6 +87,34 @@ final class AppModel {
         await refreshWeatherIfStale()
         refreshTarot()
         save()
+    }
+
+    /// The refresh button and ⌘R. Sets `refreshing` right away so the spinner shows on the click.
+    func startRefresh() {
+        guard !isSample, !refreshing else { return }
+        refreshing = true
+        Task { await refresh() }
+    }
+
+    /// Has the system refetch from Google, reads what it has now, then waits for the fetch's
+    /// EKEventStoreChanged (EventKit gives no completion), at most a few seconds.
+    private func refresh() async {
+        defer { refreshing = false }
+        let started = Date.now
+        let changesBefore = storeChanges
+        if hasCalendarAccess {
+            await source.refreshRemote()
+        }
+        NSUbiquitousKeyValueStore.default.synchronize()
+        await sync()
+        while storeChanges == changesBefore, Date.now.timeIntervalSince(started) < Self.refreshWait {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        while syncing { try? await Task.sleep(for: .milliseconds(100)) }
+        // A change that landed while another sync was running was skipped by sync's guard.
+        if storeChanges != changesBefore { await sync() }
+        let shown = Date.now.timeIntervalSince(started)
+        if shown < Self.minimumSpin { try? await Task.sleep(for: .seconds(Self.minimumSpin - shown)) }
     }
 
     private func readCalendars() {

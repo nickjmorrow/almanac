@@ -28,6 +28,11 @@ enum SampleData {
             CalEvent(id: "s7", calendarId: "personal", title: "Team offsite", start: at(4, 9), end: at(4, 17), colorId: "8"),
             CalEvent(id: "s8", calendarId: "vacation", title: "Long weekend", start: day(5), end: day(7), isAllDay: true),
             CalEvent(id: "s9", calendarId: "personal", title: "Morning run", start: at(0, 8), end: at(0, 8, 45)),
+            CalEvent(id: "s10", calendarId: "personal", title: "Design sync", location: "https://zoom.us/j/123456789",
+                     start: at(0, 23), end: at(0, 23, 30), colorId: "5"),
+            CalEvent(id: "s11", calendarId: "personal", title: "Project review",
+                     notes: "Join with Google Meet: https://meet.google.com/abc-defg-hij",
+                     start: at(1, 14), end: at(1, 15), colorId: "5"),
         ]
         cache.forecast = (0..<7).map { offset in
             let symbols = ["sun.max", "cloud.sun", "cloud.rain", "cloud", "sun.max", "cloud.drizzle", "snowflake"]

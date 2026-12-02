@@ -4,12 +4,14 @@ import SwiftUI
 /// The Fantastical-style field: type a sentence, watch the preview, press Return.
 struct AddEventSheet: View {
     let model: AppModel
+    /// Set when the time was dragged out on the grid; it replaces any time typed in the sentence.
+    var slot: DateInterval?
     @State private var text = ""
     @FocusState private var isFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let parsed = EventParser.parse(text, now: .now)
+        let parsed = applySlot(to: EventParser.parse(text, now: .now))
         VStack(spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: "plus").foregroundStyle(Theme.gold)
@@ -34,7 +36,7 @@ struct AddEventSheet: View {
             .padding(.vertical, 11)
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(isFocused ? Theme.gold.opacity(0.7) : Theme.line))
-            if !text.trimmingCharacters(in: .whitespaces).isEmpty {
+            if slot != nil || !text.trimmingCharacters(in: .whitespaces).isEmpty {
                 PreviewCard(model: model, parsed: parsed)
             }
             Spacer(minLength: 0)
@@ -43,6 +45,7 @@ struct AddEventSheet: View {
         .background(Theme.ink)
         .preferredColorScheme(.dark)
         .onAppear { isFocused = true }
+        .onDisappear { logAbandonedText() }
         #if os(iOS)
         .presentationDetents([.medium])
         #else
@@ -51,11 +54,28 @@ struct AddEventSheet: View {
         #endif
     }
 
+    private func applySlot(to parsed: ParsedEvent) -> ParsedEvent {
+        guard let slot else { return parsed }
+        var timed = parsed
+        timed.start = slot.start
+        timed.end = slot.end
+        timed.isAllDay = false
+        return timed
+    }
+
     private func save(_ parsed: ParsedEvent) {
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        ParseLog.record(text, parsed: parsed, outcome: .saved, usedDraggedSlot: slot != nil)
         text = ""
         dismiss()
         Task { await model.add(parsed) }
+    }
+
+    /// Saving empties the field first, so text still here means the sheet was closed without adding it.
+    private func logAbandonedText() {
+        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        let parsed = applySlot(to: EventParser.parse(text, now: .now))
+        ParseLog.record(text, parsed: parsed, outcome: .abandoned, usedDraggedSlot: slot != nil)
     }
 }
 
@@ -92,7 +112,13 @@ private struct PreviewCard: View {
     private var whenText: String {
         guard let start = parsed.start else { return "Pick a time · next hour if you save now" }
         if parsed.isAllDay {
-            return start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) + " · all day"
+            // The end is exclusive, so the last day is the one before it.
+            let lastDay = parsed.end.flatMap { Calendar.current.date(byAdding: .day, value: -1, to: $0) } ?? start
+            guard lastDay > start else {
+                return start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) + " · all day"
+            }
+            let style = Date.FormatStyle.dateTime.weekday(.abbreviated).month(.abbreviated).day()
+            return "\(start.formatted(style)) – \(lastDay.formatted(style)) · all day"
         }
         let day = start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
         let from = start.formatted(date: .omitted, time: .shortened)
@@ -101,15 +127,30 @@ private struct PreviewCard: View {
     }
 
     static func describe(_ recurrence: Recurrence) -> String {
-        switch recurrence {
-        case .daily: "Every day"
-        case .weekdays: "Every weekday"
-        case .weekly(let days):
-            "Every " + days.map { Calendar.current.weekdaySymbols[$0 - 1] }.joined(separator: ", ")
-        case .monthly: "Every month"
-        case .yearly: "Every year"
+        let every = switch recurrence.interval {
+        case 1: "Every"
+        case 2: "Every other"
+        default: "Every \(recurrence.interval)"
         }
+        let plural = recurrence.interval > 2 ? "s" : ""
+        let symbols = Calendar.current.weekdaySymbols
+        var text = switch recurrence.pattern {
+        case .daily: "\(every) day\(plural)"
+        case .weekdays: "Every weekday"
+        case .weekly(let days): "\(every) " + (recurrence.interval > 2 ? "weeks on " : "")
+            + days.map { symbols[$0 - 1] }.joined(separator: ", ")
+        case .monthly: "\(every) month\(plural)"
+        case .monthlyOn(let ordinal, let weekday):
+            "\(every) month\(plural) on the \(Self.ordinalNames[ordinal] ?? "") \(symbols[weekday - 1])"
+        case .yearly: "\(every) year\(plural)"
+        }
+        if let until = recurrence.until {
+            text += " until " + until.formatted(.dateTime.month(.abbreviated).day().year())
+        }
+        return text
     }
+
+    private static let ordinalNames = [1: "1st", 2: "2nd", 3: "3rd", 4: "4th", Recurrence.lastOrdinal: "last"]
 
     static func describe(minutes: Int) -> String {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide))

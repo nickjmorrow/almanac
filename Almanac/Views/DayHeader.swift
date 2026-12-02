@@ -120,11 +120,13 @@ struct DayHeader: View {
             Image(systemName: MoonPhase.on(day).symbol)
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.text.opacity(0.85))
+                .help(Tooltip.moon(day))
             if let card = model.tarot(on: day), let image = Image(fileURL: TarotDeck.imageURL(card.id)) {
                 image.resizable().aspectRatio(contentMode: .fill)
                     .frame(width: cardSize.width, height: cardSize.height)
                     .clipShape(RoundedRectangle(cornerRadius: 1.5))
                     .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(Theme.gold.opacity(0.6), lineWidth: 0.5))
+                    .help(Tooltip.card(card))
             }
         }
     }
