@@ -8,7 +8,7 @@ private func temporaryCacheURL() -> URL {
         .appending(path: "cache.json")
 }
 
-@Test func cacheRoundTrips() throws {
+@Test func cacheRoundTrips() {
     var cache = AlmanacCache()
     cache.calendars = [CalendarInfo(id: "cal", name: "Rowan", colorHex: "#9fe1e7", defaultReminders: [30], isPrimary: true)]
     cache.events = [CalEvent(id: "e1", calendarId: "cal", title: "Dinner", start: Date(timeIntervalSince1970: 1_800_000_000),

@@ -9,13 +9,13 @@ struct TodayEntry: TimelineEntry {
 }
 
 struct TodayProvider: TimelineProvider {
-    func placeholder(in context: Context) -> TodayEntry { entry(at: .now) }
+    func placeholder(in _: Context) -> TodayEntry { entry(at: .now) }
 
-    func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
+    func getSnapshot(in _: Context, completion: @escaping (TodayEntry) -> Void) {
         completion(entry(at: .now))
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
+    func getTimeline(in _: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
         let entry = entry(at: .now)
         completion(Timeline(entries: [entry], policy: .after(entry.content.reloadAt)))
     }

@@ -43,7 +43,7 @@ public enum EventParser {
                 if let extra = match.extra { found.add(extra) }
                 index += match.length
             } else if let end = scanner.locationEnd(at: index) {
-                found.location = found.location ?? scanner.text(in: index + 1 ..< end)
+                found.location = found.location ?? scanner.text(in: index + 1..<end)
                 index = end
             } else {
                 titleWords.append(scanner.tokens[index].text)

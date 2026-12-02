@@ -21,7 +21,6 @@ private func parse(_ text: String, now: Date = now) -> ParsedEvent {
 }
 
 @Suite struct EventParserTests {
-
     // MARK: The plan's table
 
     @Test func dinnerWithPriyaFridayAtBistro() {

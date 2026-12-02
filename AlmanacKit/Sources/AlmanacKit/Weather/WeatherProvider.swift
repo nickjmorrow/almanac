@@ -1,5 +1,5 @@
-import Foundation
 import CoreLocation
+import Foundation
 import WeatherKit
 
 public enum WeatherProvider {

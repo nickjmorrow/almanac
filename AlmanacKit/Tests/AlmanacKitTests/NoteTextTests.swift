@@ -17,7 +17,7 @@ private func links(in text: AttributedString) -> [String] {
     #expect(links(in: text) == ["https://example.com/doc?a=1&b=2"])
 }
 
-@Test func boldAndItalicAreKept() throws {
+@Test func boldAndItalicAreKept() {
     let text = NoteText.attributed("<b>Bring</b> <i>ID</i>")
     let intents = text.runs.compactMap(\.inlinePresentationIntent)
     #expect(intents == [.stronglyEmphasized, .emphasized])
