@@ -24,7 +24,7 @@ Google account (system Internet Accounts)
 │ EventParser, Recurrence      ColoringSync (iCloud key-value store)  │
 │ DayLayout, Agenda            WeatherProvider (WeatherKit)           │
 │ MoonPhase, TarotDeck         CacheStore (App Group cache.json)      │
-│ WidgetModel, Theme                                                  │
+│ WidgetModel, Look                                                   │
 └─────────────────────────────────────────────────────────────────────┘
         │                                   │
         ▼                                   ▼

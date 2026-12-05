@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 struct EventDetailSheet: View {
@@ -34,9 +35,10 @@ struct EventDetailSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Title", text: $title).font(Theme.serif(20, bold: true)).foregroundStyle(Theme.gold)
+                    TextField("Title", text: $title).font(.baskerville(20, bold: true, relativeTo: .title3)).foregroundStyle(ThemeColor.accent)
                     TextField("Location", text: $location)
                 }
+                .listRowBackground(ThemeColor.card.view)
                 if let link = event.conference {
                     Section {
                         JoinButton(link: link)
@@ -49,6 +51,7 @@ struct EventDetailSheet: View {
                     DatePicker("Starts", selection: $start, displayedComponents: isAllDay ? .date : [.date, .hourAndMinute])
                     DatePicker("Ends", selection: $end, in: start..., displayedComponents: isAllDay ? .date : [.date, .hourAndMinute])
                 }
+                .listRowBackground(ThemeColor.card.view)
                 Section {
                     LabeledContent("Calendar", value: model.calendarName(event.calendarId))
                     HStack {
@@ -56,7 +59,7 @@ struct EventDetailSheet: View {
                         Spacer()
                         // Menus tint item icons with the accent, so the true color sits outside the picker.
                         Circle()
-                            .fill(model.category(for: event).map(categoryColor) ?? Theme.muted)
+                            .fill(model.category(for: event).map { AnyShapeStyle(categoryColor($0)) } ?? AnyShapeStyle(ThemeColor.dim))
                             .frame(width: 10, height: 10)
                             .accessibilityHidden(true)
                         Picker("Category", selection: categoryBinding) {
@@ -71,12 +74,12 @@ struct EventDetailSheet: View {
                         LabeledContent("Alerts", value: reminders)
                     }
                 }
+                .listRowBackground(ThemeColor.card.view)
                 Section {
                     if isEditingNotes || notes.isEmpty {
                         TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...8)
                     } else {
                         Text(NoteText.attributed(notes))
-                            .tint(Theme.gold)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -87,17 +90,18 @@ struct EventDetailSheet: View {
                             Spacer()
                             Button(isEditingNotes ? "Done" : "Edit") { isEditingNotes.toggle() }
                                 .buttonStyle(.plain)
-                                .foregroundStyle(Theme.gold)
+                                .foregroundStyle(ThemeColor.accent)
                         }
                     }
                 }
+                .listRowBackground(ThemeColor.card.view)
                 Section {
                     Button("Delete Event", role: .destructive) { requestDelete() }
                 }
+                .listRowBackground(ThemeColor.card.view)
             }
             .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background(Theme.ink)
+            .listSurface()
             .navigationTitle("")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -109,7 +113,7 @@ struct EventDetailSheet: View {
                 Button("Cancel", role: .cancel) { askingSeriesFor = nil }
             }
         }
-        .preferredColorScheme(.dark)
+        .sharedTheme(.almanac)
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 520)
         #endif
@@ -139,7 +143,7 @@ struct EventDetailSheet: View {
     }
 
     private func categoryColor(_ category: EventCategory) -> Color {
-        Color(hex: model.categoryHex(category))
+        Color.stored(model.categoryHex(category))
     }
 
     private var remindersText: String? {

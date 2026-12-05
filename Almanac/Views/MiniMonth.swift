@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// A six-week month grid with a dot under each day that has events.
@@ -23,12 +24,12 @@ struct MiniMonth: View {
             HStack(spacing: 0) {
                 ForEach(Array(Calendar.current.veryShortWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
+                        .textRole(.label)
+                        .foregroundStyle(ThemeColor.dim)
                         .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.bottom, 4)
+            .padding(.bottom, Space.xs)
             ForEach(weeks, id: \.self) { week in
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { offset in
@@ -57,22 +58,22 @@ struct MiniMonth: View {
         let isPicked = highlightDays == 1 && isHighlighted(day)
         let inMonth = Calendar.current.isDate(day, equalTo: month, toGranularity: .month)
         return Button { onSelect(day) } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: Space.xxs) {
                 Text(day.formatted(.dateTime.day()))
-                    .font(.system(size: 12, weight: isToday || isPicked ? .semibold : .regular))
-                    .foregroundStyle(isPicked ? Theme.ink : isToday ? Theme.gold : Theme.text)
+                    .font(.caption.weight(isToday || isPicked ? .semibold : .regular))
+                    .foregroundStyle(isPicked ? ThemeColor.onAccent : isToday ? ThemeColor.accent : ThemeColor.text)
                     .frame(width: 24, height: 24)
-                    .background(isPicked ? Theme.gold : .clear, in: Circle())
-                HStack(spacing: 2) {
+                    .background(ThemeColor.accent.opacity(isPicked ? 1 : 0), in: Circle())
+                HStack(spacing: Space.xxs) {
                     ForEach(Array(events.prefix(Self.maxDots).enumerated()), id: \.offset) { _, event in
                         Circle().fill(model.color(for: event)).frame(width: 4, height: 4)
                     }
                 }
                 .frame(height: 4)
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, Space.xxs)
             .frame(maxWidth: .infinity)
-            .background(highlightDays > 1 && isHighlighted(day) ? Theme.line.opacity(0.8) : .clear)
+            .background(ThemeColor.line.opacity(highlightDays > 1 && isHighlighted(day) ? 0.8 : 0))
             .opacity(inMonth ? 1 : 0.4)
             .contentShape(Rectangle())
         }

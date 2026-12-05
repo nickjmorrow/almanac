@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 import WidgetKit
 
@@ -38,8 +39,8 @@ struct TodayWidgetView: View {
             if let image {
                 image.resizable().aspectRatio(contentMode: .fill)
                     .frame(width: 71, height: 126)
-                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
                         .stroke(Plate.brass.opacity(0.55), lineWidth: 0.6))
                     .padding(.leading, 17)
                 PlateDivider()

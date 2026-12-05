@@ -3,6 +3,7 @@ import EventKit
 import Foundation
 import Observation
 import os
+import SharedUI
 import SwiftUI
 import WidgetKit
 
@@ -233,7 +234,7 @@ final class AppModel {
     // MARK: Reading
 
     func color(for event: CalEvent) -> Color {
-        Color(hex: ColorEngine.decide(event, cache: cache).hex)
+        Color.stored(ColorEngine.decide(event, cache: cache).hex)
     }
 
     func category(for event: CalEvent) -> EventCategory? {

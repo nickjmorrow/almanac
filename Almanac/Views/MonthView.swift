@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// Weeks that scroll continuously up and down, snapping to whole weeks; tapping a day opens it.
@@ -20,12 +21,12 @@ struct MonthView: View {
             HStack(spacing: 0) {
                 ForEach(Array(Calendar.current.veryShortWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
+                        .textRole(.label)
+                        .foregroundStyle(ThemeColor.dim)
                         .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, Space.s)
             GeometryReader { geometry in
                 let height = max(geometry.size.height / CGFloat(Self.visibleWeeks), 1)
                 ScrollView(.vertical) {
@@ -48,7 +49,7 @@ struct MonthView: View {
         .onChange(of: firstDay) { _, day in
             let target = shownWeek(day)
             if target != topWeek {
-                withAnimation(.easeInOut(duration: 0.25)) { topWeek = target }
+                withAnimation(Motion.standard) { topWeek = target }
             }
         }
     }
@@ -110,7 +111,7 @@ private struct WeekRow: View {
             }
         }
         .frame(height: height)
-        .overlay(alignment: .top) { Theme.line.frame(height: 0.5) }
+        .overlay(alignment: .top) { ThemeColor.line.view.frame(height: 0.5) }
     }
 }
 
@@ -130,22 +131,22 @@ private struct MonthCell: View {
         let events = model.events(on: day)
         let capacity = max(Int((height - Self.dateRowHeight) / Self.lineHeight), 0)
         let shown = events.count > capacity ? max(capacity - 1, 0) : events.count
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             dateRow
             ForEach(events.prefix(shown)) { event in
                 line(event)
             }
             if shown < events.count {
                 Text("+\(events.count - shown)")
-                    .font(.system(size: 9)).foregroundStyle(Theme.muted)
-                    .padding(.leading, 3)
+                    .font(.caption2).foregroundStyle(ThemeColor.dim)
+                    .padding(.leading, Space.xs)
             }
             Spacer(minLength: 0)
         }
-        .padding(2)
+        .padding(Space.xxs)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .opacity(isInFocus ? 1 : Self.outOfMonthOpacity)
-        .overlay(alignment: .leading) { Theme.line.frame(width: 0.5) }
+        .overlay(alignment: .leading) { ThemeColor.line.view.frame(width: 0.5) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenSummary(events))
@@ -154,11 +155,11 @@ private struct MonthCell: View {
     #if os(macOS)
     /// Forecast on the left, date on the right, as in Fantastical.
     private var dateRow: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Space.xs) {
             if let forecast = model.forecast(on: day) {
-                Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor).font(.system(size: 10))
+                Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor).font(.caption2)
                 Text("\(Int(forecast.high.rounded()))°/\(Int(forecast.low.rounded()))°")
-                    .font(.system(size: 9)).foregroundStyle(Theme.muted)
+                    .font(.caption2).foregroundStyle(ThemeColor.dim)
             }
             Spacer(minLength: 0)
             dateNumber
@@ -170,30 +171,30 @@ private struct MonthCell: View {
 
     private var dateNumber: some View {
         Text(day.formatted(.dateTime.day()))
-            .font(Theme.serif(13, bold: isToday))
-            .foregroundStyle(isToday ? Theme.ink : Theme.text)
+            .font(.baskerville(13, bold: isToday, relativeTo: .footnote))
+            .foregroundStyle(isToday ? ThemeColor.onAccent : ThemeColor.text)
             .frame(width: 22, height: 22)
-            .background(isToday ? Theme.gold : .clear, in: Circle())
+            .background(ThemeColor.accent.opacity(isToday ? 1 : 0), in: Circle())
     }
 
     private func line(_ event: CalEvent) -> some View {
         let color = model.color(for: event)
-        return HStack(spacing: 3) {
+        return HStack(spacing: Space.xs) {
             if !event.isAllDay { color.frame(width: 2, height: 10) }
             Text(event.title)
-                .font(.system(size: 10, weight: event.isAllDay ? .semibold : .regular))
-                .foregroundStyle(Theme.text)
+                .font(.caption2.weight(event.isAllDay ? .semibold : .regular))
+                .foregroundStyle(ThemeColor.text)
                 .lineLimit(1)
             #if os(macOS)
             if !event.isAllDay {
                 Spacer(minLength: 2)
-                Text(event.start.compactTime).font(.system(size: 9)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(event.start.compactTime).font(.caption2).foregroundStyle(ThemeColor.dim).lineLimit(1)
             }
             #endif
         }
-        .padding(.horizontal, event.isAllDay ? 3 : 1)
+        .padding(.horizontal, event.isAllDay ? Space.xs : Space.xxs)
         .frame(maxWidth: .infinity, minHeight: Self.lineHeight - 2, alignment: .leading)
-        .background(event.isAllDay ? color.opacity(0.35) : .clear, in: RoundedRectangle(cornerRadius: 3))
+        .background(event.isAllDay ? color.opacity(0.35) : .clear, in: RoundedRectangle(cornerRadius: GridRadius.chip, style: .continuous))
     }
 
     private func spokenSummary(_ events: [CalEvent]) -> String {

@@ -1,6 +1,10 @@
 import AlmanacKit
 import SwiftUI
 
+// The widget is the home-screen plate at a fixed size: its navy, brass and bone are the plate's own palette, which
+// SharedUI's Almanac theme doesn't carry yet, and its type is sized to the plate, not to a text role.
+// swiftlint:disable shared_ui_color_literal shared_ui_fixed_font_size shared_ui_literal_radius
+
 /// The "engraved plate" home-screen theme shared by the home-screen widgets: tokens, frame and the event timeline.
 enum Plate {
     static let ink = Color(red: 0x16 / 255, green: 0x1B / 255, blue: 0x2E / 255)

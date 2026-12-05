@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// The iPhone list's week strip: a page of seven days with a dot per event, pulled down into a month.
@@ -16,7 +17,7 @@ struct DayTicker: View {
         VStack(spacing: 0) {
             if isExpanded {
                 MiniMonth(model: model, month: firstDay, selected: firstDay, highlightDays: 1) { firstDay = $0 }
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, Space.s)
             } else {
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 0) {
@@ -32,8 +33,8 @@ struct DayTicker: View {
                 .scrollPosition(id: $shownWeek, anchor: .leading)
                 .frame(height: 62)
             }
-            Button { withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() } } label: {
-                Capsule().fill(Theme.muted.opacity(0.6)).frame(width: 36, height: 4)
+            Button { withAnimation(Motion.standard) { isExpanded.toggle() } } label: {
+                Capsule().fill(ThemeColor.dim.opacity(0.6)).frame(width: 36, height: 4)
                     .frame(maxWidth: .infinity, minHeight: 18)
                     .contentShape(Rectangle())
             }
@@ -43,15 +44,15 @@ struct DayTicker: View {
         .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { value in
             guard abs(value.translation.height) > abs(value.translation.width) else { return }
             if value.translation.height > Self.pullThreshold && !isExpanded {
-                withAnimation(.easeInOut(duration: 0.2)) { isExpanded = true }
+                withAnimation(Motion.standard) { isExpanded = true }
             } else if value.translation.height < -Self.pullThreshold && isExpanded {
-                withAnimation(.easeInOut(duration: 0.2)) { isExpanded = false }
+                withAnimation(Motion.standard) { isExpanded = false }
             }
         })
         .onAppear { shownWeek = weekOf(firstDay) }
         .onChange(of: firstDay) { _, day in
             let week = weekOf(day)
-            if week != shownWeek { withAnimation(.easeInOut(duration: 0.25)) { shownWeek = week } }
+            if week != shownWeek { withAnimation(Motion.standard) { shownWeek = week } }
         }
         .onChange(of: shownWeek) { _, week in
             // A swipe to another page: land on today if it's there, otherwise the page's first day.
@@ -97,16 +98,16 @@ private struct DayTile: View {
         let isToday = Calendar.current.isDateInToday(day)
         let events = model.events(on: day)
         Button { onSelect(day) } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: Space.xs) {
                 Text(day.formatted(.dateTime.weekday(.narrow)))
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
+                    .textRole(.label)
+                    .foregroundStyle(ThemeColor.dim)
                 Text(day.formatted(.dateTime.day()))
-                    .font(Theme.serif(18, bold: isSelected || isToday))
-                    .foregroundStyle(isSelected ? Theme.ink : isToday ? Theme.gold : Theme.text)
+                    .font(.baskerville(18, bold: isSelected || isToday, relativeTo: .title3))
+                    .foregroundStyle(isSelected ? ThemeColor.onAccent : isToday ? ThemeColor.accent : ThemeColor.text)
                     .frame(width: 34, height: 34)
-                    .background(isSelected ? Theme.gold : .clear, in: Circle())
-                HStack(spacing: 2) {
+                    .background(ThemeColor.accent.opacity(isSelected ? 1 : 0), in: Circle())
+                HStack(spacing: Space.xxs) {
                     ForEach(Array(events.prefix(Self.maxDots).enumerated()), id: \.offset) { _, event in
                         Circle().fill(model.color(for: event)).frame(width: 5, height: 5)
                     }

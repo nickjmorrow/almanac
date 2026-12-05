@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// Day columns that scroll continuously sideways, snapping to whole days.
@@ -51,7 +52,7 @@ struct WeekView: View {
                 }
                 AllDayRow(model: model, days: days, columnWidth: width, visibleCount: dayCount,
                           scroll: scroll, gutterWidth: Self.gutterWidth, onSelectEvent: onSelectEvent)
-                Theme.line.frame(height: 1)
+                ThemeColor.line.view.frame(height: 1)
                 ScrollViewReader { proxy in
                     ScrollView(.vertical) {
                         HStack(alignment: .top, spacing: 0) {
@@ -111,7 +112,7 @@ struct WeekView: View {
         .onChange(of: firstDay) { _, day in
             let target = shownDay(day)
             if target != leadingDay {
-                withAnimation(.easeInOut(duration: 0.25)) { leadingDay = target }
+                withAnimation(Motion.standard) { leadingDay = target }
             }
         }
         #if os(macOS)
@@ -236,8 +237,8 @@ private struct HourGutter: View {
         VStack(spacing: 0) {
             ForEach(0..<24, id: \.self) { hour in
                 Text(Self.label(hour))
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.muted)
+                    .font(.caption2)
+                    .foregroundStyle(ThemeColor.dim)
                     .frame(width: width - 6, height: WeekView.hourHeight, alignment: isTrailing ? .topLeading : .topTrailing)
                     .offset(y: -6)
                     .id("hour-\(hour)")
@@ -266,11 +267,11 @@ private struct NowLabel: View {
             let parts = Calendar.current.dateComponents([.hour, .minute], from: context.date)
             let minutes = CGFloat((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
             Text(context.date.formatted(date: .omitted, time: .shortened))
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Theme.gold)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(ThemeColor.accent)
                 .frame(width: width - 6, alignment: isTrailing ? .leading : .trailing)
-                .background(Theme.ink)
-                .padding(.leading, isTrailing ? 6 : 0)
+                .background(ThemeColor.background)
+                .padding(.leading, isTrailing ? Space.s : 0)
                 .offset(y: minutes / 60 * WeekView.hourHeight - 7)
         }
     }
@@ -293,7 +294,7 @@ private struct DayColumn: View {
             ZStack(alignment: .topLeading) {
                 VStack(spacing: 0) {
                     ForEach(0..<24, id: \.self) { _ in
-                        Theme.line.opacity(0.6).frame(height: 0.5)
+                        ThemeColor.line.view.opacity(0.6).frame(height: 0.5)
                         Spacer(minLength: 0)
                     }
                 }
@@ -308,7 +309,7 @@ private struct DayColumn: View {
                                       if let start, let end { onCreate(slot(from: start, to: end)) }
                                   }))
                 #endif
-                Theme.line.frame(width: 0.5).frame(maxHeight: .infinity)
+                ThemeColor.line.view.frame(width: 0.5).frame(maxHeight: .infinity)
 
                 ForEach(DayLayout.place(model.events(on: day), on: day)) { placed in
                     let columnWidth = width / CGFloat(placed.columns)
@@ -336,7 +337,7 @@ private struct DayColumn: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(Calendar.current.isDateInToday(day) ? Theme.panel : Color.clear)
+        .background(ThemeColor.card.opacity(Calendar.current.isDateInToday(day) ? 1 : 0))
     }
 
     #if os(macOS)
@@ -420,26 +421,26 @@ private struct DraftBlock: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            Theme.gold.frame(width: 3)
+            ThemeColor.accent.view.frame(width: 3)
             Text(interval.start.formatted(date: .omitted, time: .shortened) + " – " + interval.end.formatted(date: .omitted, time: .shortened))
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Theme.text)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(ThemeColor.text)
                 .lineLimit(1)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 2)
+                .padding(.horizontal, Space.xs)
+                .padding(.vertical, Space.xxs)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.gold.opacity(0.3))
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .background(ThemeColor.accent.opacity(0.3))
+        .clipShape(RoundedRectangle(cornerRadius: GridRadius.block, style: .continuous))
     }
 }
 
 private struct NowLine: View {
     var body: some View {
         HStack(spacing: 0) {
-            Circle().fill(Theme.gold).frame(width: 6, height: 6)
-            Theme.gold.frame(height: 1.5)
+            Circle().fill(ThemeColor.accent).frame(width: 6, height: 6)
+            ThemeColor.accent.view.frame(height: 1.5)
         }
     }
 }
@@ -467,31 +468,31 @@ private struct AllDayRow: View {
                 Color.clear.frame(width: gutterWidth, height: 1)
                 #endif
             }
-            .padding(.bottom, 4)
+            .padding(.bottom, Space.xs)
         }
     }
 
     private func cell(_ events: [CalEvent]) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: Space.xxs) {
             ForEach(events.prefix(Self.maxShown)) { event in
                 Button { onSelectEvent(event) } label: {
                     Text(event.title)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.text)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(ThemeColor.text)
                         .lineLimit(1)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, Space.xs)
+                        .padding(.vertical, Space.xxs)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(model.color(for: event).opacity(0.35), in: RoundedRectangle(cornerRadius: 4))
+                        .background(model.color(for: event).opacity(0.35), in: RoundedRectangle(cornerRadius: GridRadius.block, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
             if events.count > Self.maxShown {
                 Text("+\(events.count - Self.maxShown)")
-                    .font(.system(size: 10)).foregroundStyle(Theme.muted)
+                    .font(.caption2).foregroundStyle(ThemeColor.dim)
             }
         }
-        .padding(.horizontal, 1)
+        .padding(.horizontal, Space.xxs)
         .frame(maxWidth: .infinity, alignment: .top)
     }
 }

@@ -1,5 +1,6 @@
 #if os(macOS)
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// Fantastical-style left column: a mini month on top, the upcoming events below.
@@ -20,15 +21,15 @@ struct Sidebar: View {
         VStack(spacing: 0) {
             header
             MiniMonth(model: model, month: displayMonth, selected: firstDay, highlightDays: highlightDays, onSelect: onSelectDay)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
-            Theme.line.frame(height: 0.5)
+                .padding(.horizontal, Space.s)
+                .padding(.bottom, Space.s)
+            ThemeColor.line.view.frame(height: 0.5)
             AgendaList(model: model, firstDay: $firstDay, followsScroll: false, onSelectEvent: onSelectEvent)
-            Theme.line.frame(height: 0.5)
+            ThemeColor.line.view.frame(height: 0.5)
             footer
         }
         .frame(width: Self.width)
-        .background(Theme.panel)
+        .background(ThemeColor.card)
         .onChange(of: firstDay) { _, day in
             if !Calendar.current.isDate(day, equalTo: displayMonth, toGranularity: .month) { displayMonth = day }
         }
@@ -36,40 +37,40 @@ struct Sidebar: View {
     }
 
     private var header: some View {
-        HStack(spacing: 6) {
-            (Text(displayMonth.formatted(.dateTime.month(.wide))).foregroundStyle(Theme.text)
-             + Text(" " + displayMonth.formatted(.dateTime.year())).foregroundStyle(Theme.gold))
-                .font(Theme.serif(22, bold: true))
+        HStack(spacing: Space.s) {
+            (Text(displayMonth.formatted(.dateTime.month(.wide))).foregroundStyle(ThemeColor.text)
+             + Text(" " + displayMonth.formatted(.dateTime.year())).foregroundStyle(ThemeColor.accent))
+                .font(.baskerville(22, bold: true, relativeTo: .title2))
                 .lineLimit(1)
             Spacer(minLength: 4)
             Button { stepMonth(-1) } label: { Image(systemName: "chevron.left") }
                 .accessibilityLabel("Previous month")
             Button { stepMonth(1) } label: { Image(systemName: "chevron.right") }
                 .accessibilityLabel("Next month")
-            Button { showingAdd = true } label: { Image(systemName: "plus").font(.system(size: 14, weight: .semibold)) }
+            Button { showingAdd = true } label: { Image(systemName: "plus").font(.subheadline.weight(.semibold)) }
                 .accessibilityLabel("New event")
                 .popover(isPresented: $showingAdd, arrowEdge: .bottom) { AddEventSheet(model: model) }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(Theme.gold)
-        .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
+        .foregroundStyle(ThemeColor.accent)
+        .padding(.horizontal, Space.l)
+        .padding(.top, Space.m)
+        .padding(.bottom, Space.s)
     }
 
     private var footer: some View {
         HStack {
             if let error = model.cache.lastError {
-                Text(error).font(.system(size: 10)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(error).font(.caption2).foregroundStyle(ThemeColor.dim).lineLimit(1)
             }
             Spacer()
             Button { showingSettings = true } label: { Image(systemName: "gearshape") }
                 .buttonStyle(.plain)
-                .foregroundStyle(Theme.gold)
+                .foregroundStyle(ThemeColor.accent)
                 .accessibilityLabel("Settings")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, Space.s)
     }
 
     private func stepMonth(_ direction: Int) {

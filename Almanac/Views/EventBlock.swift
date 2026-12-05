@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 struct EventBlock: View {
@@ -16,13 +17,13 @@ struct EventBlock: View {
         HStack(alignment: .top, spacing: 0) {
             color.frame(width: Self.edgeWidth)
             label
-                .padding(.horizontal, 4)
-                .padding(.vertical, 2)
+                .padding(.horizontal, Space.xs)
+                .padding(.vertical, Space.xxs)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(color.opacity(Self.fillOpacity))
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .clipShape(RoundedRectangle(cornerRadius: GridRadius.block, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -30,21 +31,21 @@ struct EventBlock: View {
     @ViewBuilder private var label: some View {
         if isNarrow {
             Text(event.title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.text)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(ThemeColor.text)
                 .lineLimit(1)
         } else if height < Self.minHeightForTime {
-            (Text(event.start.compactTime).foregroundStyle(Theme.muted) + Text(" " + event.title).foregroundStyle(Theme.text))
-                .font(.system(size: 11, weight: .semibold))
+            (Text(event.start.compactTime).foregroundStyle(ThemeColor.dim) + Text(" " + event.title).foregroundStyle(ThemeColor.text))
+                .font(.caption2.weight(.semibold))
                 .lineLimit(1)
         } else {
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(event.start.compactTime)
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.muted)
+                    .font(.caption2)
+                    .foregroundStyle(ThemeColor.dim)
                 Text(event.title)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.text)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(ThemeColor.text)
                     .lineLimit(3)
                     .truncationMode(.tail)
             }

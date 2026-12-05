@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// Everything about one day: forecast, moon, tarot card and its events.
@@ -11,36 +12,36 @@ struct DaySheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: Space.xl) {
                     Text(day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                        .font(Theme.serif(28, bold: true))
-                        .foregroundStyle(Theme.gold)
+                        .font(.baskerville(28, bold: true, relativeTo: .title))
+                        .foregroundStyle(ThemeColor.accent)
                     if let forecast = model.forecast(on: day) { weather(forecast) }
                     moon
                     if let card = model.tarot(on: day) { tarot(card) }
                     events
                 }
-                .padding(20)
+                .padding(Space.l)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(Theme.ink)
+            .screenSurface()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
-        .preferredColorScheme(.dark)
+        .sharedTheme(.almanac)
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 560)
         #endif
     }
 
     private func weather(_ forecast: DayForecast) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor).font(.system(size: 30))
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: Space.l) {
+            Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor).font(.title)
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text("\(Int(forecast.high.rounded()))° / \(Int(forecast.low.rounded()))°")
-                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                Text(weatherDetail(forecast)).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    .textRole(.headline).foregroundStyle(ThemeColor.text)
+                Text(weatherDetail(forecast)).textRole(.footnote).foregroundStyle(ThemeColor.dim)
             }
         }
     }
@@ -49,49 +50,49 @@ struct DaySheet: View {
         var parts = ["\(Int((forecast.precipChance * 100).rounded()))% chance of rain"]
         if let sunrise = forecast.sunrise { parts.append("Sunrise \(sunrise.formatted(date: .omitted, time: .shortened))") }
         if let sunset = forecast.sunset { parts.append("Sunset \(sunset.formatted(date: .omitted, time: .shortened))") }
-        return parts.joined(separator: " · ")
+        return DisplayFormat.summary(parts)
     }
 
     private var moon: some View {
         let phase = MoonPhase.on(day)
-        return HStack(spacing: 14) {
-            Image(systemName: phase.symbol).font(.system(size: 28)).foregroundStyle(Theme.text)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(phase.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                Text("\(Int((phase.illumination * 100).rounded()))% lit").font(.system(size: 13)).foregroundStyle(Theme.muted)
+        return HStack(spacing: Space.l) {
+            Image(systemName: phase.symbol).font(.title).foregroundStyle(ThemeColor.text)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(phase.name).textRole(.headline).foregroundStyle(ThemeColor.text)
+                Text("\(Int((phase.illumination * 100).rounded()))% lit").textRole(.footnote).foregroundStyle(ThemeColor.dim)
             }
         }
     }
 
     private func tarot(_ card: TarotCard) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: Space.l) {
             if let image = Image(fileURL: TarotDeck.imageURL(card.id)) {
                 image.resizable().aspectRatio(contentMode: .fit).frame(width: 90)
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
             }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(card.name).font(Theme.serif(20, bold: true)).foregroundStyle(Theme.gold)
-                Text(card.keywords).font(.system(size: 12).italic()).foregroundStyle(Theme.muted)
-                Text(card.meaning).font(Theme.serif(15)).foregroundStyle(Theme.text)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(card.name).font(.baskerville(20, bold: true, relativeTo: .title3)).foregroundStyle(ThemeColor.accent)
+                Text(card.keywords).font(.caption.italic()).foregroundStyle(ThemeColor.dim)
+                Text(card.meaning).font(.baskerville(15, relativeTo: .subheadline)).foregroundStyle(ThemeColor.text)
             }
         }
     }
 
     private var events: some View {
         let list = model.events(on: day)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: Space.m) {
             if list.isEmpty {
-                Text("No events").font(Theme.serif(15)).foregroundStyle(Theme.muted)
+                Text("No events").font(.baskerville(15, relativeTo: .subheadline)).foregroundStyle(ThemeColor.dim)
             }
             ForEach(list) { event in
                 Button { onSelectEvent(event) } label: {
-                    HStack(spacing: 10) {
-                        RoundedRectangle(cornerRadius: 1.5).fill(model.color(for: event)).frame(width: 3, height: 32)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(event.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                    HStack(spacing: Space.m) {
+                        Capsule().fill(model.color(for: event)).frame(width: 3, height: 32)
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text(event.title).font(.subheadline.weight(.semibold)).foregroundStyle(ThemeColor.text)
                             Text(event.isAllDay ? "All day" : event.start.formatted(date: .omitted, time: .shortened)
                                  + (event.location.map { " · \($0)" } ?? ""))
-                                .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                                .textRole(.caption).foregroundStyle(ThemeColor.dim)
                         }
                         Spacer()
                     }

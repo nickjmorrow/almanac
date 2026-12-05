@@ -1,5 +1,6 @@
 #if os(iOS)
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// A year of months to jump to, opened from the title.
@@ -10,7 +11,7 @@ struct MonthJump: View {
     let range: ClosedRange<Date>
     let onPick: (Date) -> Void
 
-    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: Space.s), count: 4)
     private static let sheetHeight: CGFloat = 280
 
     @State private var year: Int
@@ -24,15 +25,15 @@ struct MonthJump: View {
     }
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Space.l) {
             HStack {
                 yearButton(-1, symbol: "chevron.left", label: "Previous year")
                 Spacer()
-                Text(String(year)).font(Theme.serif(24, bold: true)).foregroundStyle(Theme.gold)
+                Text(String(year)).font(.baskerville(24, bold: true, relativeTo: .title2)).foregroundStyle(ThemeColor.accent)
                 Spacer()
                 yearButton(1, symbol: "chevron.right", label: "Next year")
             }
-            LazyVGrid(columns: Self.columns, spacing: 8) {
+            LazyVGrid(columns: Self.columns, spacing: Space.s) {
                 ForEach(1...12, id: \.self) { month in
                     if let start = Calendar.current.date(from: DateComponents(year: year, month: month, day: 1)) {
                         monthButton(start)
@@ -40,20 +41,19 @@ struct MonthJump: View {
                 }
             }
         }
-        .padding(20)
+        .padding(Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Theme.ink)
         .buttonStyle(.plain)
         .presentationDetents([.height(Self.sheetHeight)])
-        .preferredColorScheme(.dark)
+        .sharedTheme(.almanac)
     }
 
     private func yearButton(_ direction: Int, symbol: String, label: String) -> some View {
         let canGo = (1...12).contains { isInRange(year: year + direction, month: $0) }
         return Button { year += direction } label: {
-            Image(systemName: symbol).frame(width: 44, height: 36).contentShape(Rectangle())
+            Image(systemName: symbol).frame(width: Target.minimum, height: Target.minimum).contentShape(Rectangle())
         }
-        .foregroundStyle(Theme.gold)
+        .foregroundStyle(ThemeColor.accent)
         .opacity(canGo ? 1 : 0.3)
         .disabled(!canGo)
         .accessibilityLabel(label)
@@ -69,10 +69,10 @@ struct MonthJump: View {
             dismiss()
         } label: {
             Text(start.formatted(.dateTime.month(.abbreviated)))
-                .font(.system(size: 15, weight: isShown || isNow ? .semibold : .regular))
-                .foregroundStyle(isShown ? Theme.ink : isNow ? Theme.gold : Theme.text)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(isShown ? Theme.gold : Theme.panel, in: RoundedRectangle(cornerRadius: 8))
+                .font(.subheadline.weight(isShown || isNow ? .semibold : .regular))
+                .foregroundStyle(isShown ? ThemeColor.onAccent : isNow ? ThemeColor.accent : ThemeColor.text)
+                .frame(maxWidth: .infinity, minHeight: Target.minimum)
+                .background(isShown ? ThemeColor.accent : ThemeColor.card, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         }
         .opacity(canPick ? 1 : 0.3)
         .disabled(!canPick)

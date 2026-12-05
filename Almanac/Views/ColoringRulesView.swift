@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// Read-only view of everything that decides an event's color, in the order ColorEngine checks it.
@@ -9,15 +10,17 @@ struct ColoringRulesView: View {
 
     var body: some View {
         Form {
-            orderSection
-            calendarSection
-            overridesSection
-            categoriesSection
-            claudeSection
+            Group {
+                orderSection
+                calendarSection
+                overridesSection
+                categoriesSection
+                claudeSection
+            }
+            .listRowBackground(ThemeColor.card.view)
         }
         .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .background(Theme.ink)
+        .listSurface()
         .navigationTitle("Coloring Rules")
     }
 
@@ -38,11 +41,11 @@ struct ColoringRulesView: View {
     }
 
     private func step(_ n: Int, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("\(n)").font(Theme.serif(15, bold: true)).foregroundStyle(Theme.gold).frame(width: 14)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 14, weight: .semibold))
-                Text(detail).font(.system(size: 12)).foregroundStyle(Theme.muted)
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            Text("\(n)").font(.baskerville(15, bold: true, relativeTo: .subheadline)).foregroundStyle(ThemeColor.accent).frame(width: 14)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(detail).textRole(.caption).foregroundStyle(ThemeColor.dim)
             }
         }
     }
@@ -53,12 +56,12 @@ struct ColoringRulesView: View {
         Section {
             ForEach(cache.calendars) { calendar in
                 LabeledContent {
-                    Text(calendarRule(calendar.id)).foregroundStyle(Theme.muted)
+                    Text(calendarRule(calendar.id)).foregroundStyle(ThemeColor.dim)
                 } label: {
                     Label {
                         Text(calendar.name)
                     } icon: {
-                        Image(systemName: "circle.fill").foregroundStyle(Color(hex: calendar.colorHex))
+                        Image(systemName: "circle.fill").foregroundStyle(Color.stored(calendar.colorHex))
                     }
                 }
             }
@@ -93,7 +96,7 @@ struct ColoringRulesView: View {
         let rows = overrides
         Section {
             if rows.isEmpty {
-                Text("None yet").foregroundStyle(Theme.muted)
+                Text("None yet").foregroundStyle(ThemeColor.dim)
             }
             ForEach(rows, id: \.title) { row in
                 LabeledContent(row.title) { categoryTag(row.category) }
@@ -110,13 +113,13 @@ struct ColoringRulesView: View {
     private var categoriesSection: some View {
         Section {
             ForEach(cache.categories) { category in
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Circle().fill(Color(hex: model.categoryHex(category))).frame(width: 9, height: 9)
-                        Text(category.name).font(.system(size: 14, weight: .semibold))
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    HStack(spacing: Space.s) {
+                        Circle().fill(Color.stored(model.categoryHex(category))).frame(width: 9, height: 9)
+                        Text(category.name).font(.subheadline.weight(.semibold))
                     }
                     Text(category.details.isEmpty ? "No description" : category.details)
-                        .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        .textRole(.caption).foregroundStyle(ThemeColor.dim)
                 }
             }
         } header: {
@@ -146,16 +149,16 @@ struct ColoringRulesView: View {
         let groups = claudeAnswers
         Section {
             if groups.isEmpty {
-                Text("No answers yet").foregroundStyle(Theme.muted)
+                Text("No answers yet").foregroundStyle(ThemeColor.dim)
             }
             ForEach(groups, id: \.category.id) { group in
                 DisclosureGroup {
-                    ForEach(group.titles, id: \.self) { Text($0).font(.system(size: 13)) }
+                    ForEach(group.titles, id: \.self) { Text($0).textRole(.footnote) }
                 } label: {
                     HStack {
                         categoryTag(group.category)
                         Spacer()
-                        Text("\(group.titles.count)").foregroundStyle(Theme.muted)
+                        Text("\(group.titles.count)").foregroundStyle(ThemeColor.dim)
                     }
                 }
             }
@@ -167,8 +170,8 @@ struct ColoringRulesView: View {
     }
 
     private func categoryTag(_ category: EventCategory) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(Color(hex: model.categoryHex(category))).frame(width: 9, height: 9)
+        HStack(spacing: Space.s) {
+            Circle().fill(Color.stored(model.categoryHex(category))).frame(width: 9, height: 9)
             Text(category.name)
         }
     }

@@ -1,6 +1,6 @@
 # Lint for mistakes, not style: SwiftFormat owns layout. Short names (db, op, w) and long lines are this codebase's style.
 included: [Almanac, AlmanacKit, AlmanacWidget]
-excluded: ["**/.build", "**/*.noindex", Almanac.xcodeproj, build, design]
+excluded: ["**/.build", "**/*.noindex", Almanac.xcodeproj, build, design, lint/shared-ui]
 disabled_rules:
   - identifier_name
   - line_length
@@ -13,6 +13,9 @@ disabled_rules:
   - multiple_closures_with_trailing_closure
   - todo
   - optional_data_string_conversion
+  # The widget turns off SharedUI rules that only lint/shared-ui knows; lint/suppressions.allow is what polices disables.
+  - superfluous_disable_command
+  - blanket_disable_command
 # Size limits warn and never fail the check: they mark files worth splitting.
 file_length: { warning: 800, error: 100000 }
 type_body_length: { warning: 600, error: 100000 }

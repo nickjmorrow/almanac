@@ -1,7 +1,7 @@
 #!/bin/sh
 # Everything a change must pass before it's done: format, lint, the AlmanacKit tests and the app build. CI runs this same script.
 # Usage: scripts/check          (tests, then an iOS Simulator build of the app and widget)
-#        scripts/check --fast   (format and lint only)
+#        scripts/check --fast   (format, lint and the shared UI rules)
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -12,6 +12,9 @@ swiftformat --lint .
 
 step "Lint (SwiftLint)"
 swiftlint lint --quiet
+
+step "Shared UI rules (colours, type, radii and suppressions; see lint/shared-ui)"
+lint/shared-ui/shared-ui-lint Almanac AlmanacWidget AlmanacKit/Sources
 
 [ "${1:-}" = "--fast" ] && { printf '\nFormat and lint passed.\n'; exit 0; }
 

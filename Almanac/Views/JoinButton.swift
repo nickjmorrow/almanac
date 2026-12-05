@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// Opens an event's video call, like Fantastical's Join button.
@@ -13,25 +14,11 @@ struct JoinButton: View {
         Group {
             switch style {
             case .wide:
-                Button(action: join) {
-                    Label("Join \(link.service.name)", systemImage: "video.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.gold)
-                .foregroundStyle(Theme.ink)
+                Button(action: join) { Label("Join \(link.service.name)", systemImage: "video.fill") }
+                    .buttonStyle(.primary)
             case .pill:
-                Button(action: join) {
-                    Label("Join", systemImage: "video.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Theme.gold, in: Capsule())
-                        .foregroundStyle(Theme.ink)
-                }
-                .buttonStyle(.plain)
+                Button(action: join) { Chip("Join", systemImage: "video.fill", tone: .accent, filled: true) }
+                    .buttonStyle(.pressable)
             }
         }
         .help(link.url.absoluteString)

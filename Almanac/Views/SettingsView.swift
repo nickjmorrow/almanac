@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 import WeatherKit
 
@@ -17,15 +18,17 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                accessSection
-                calendarsSection
-                categoriesSection
-                claudeSection
-                weatherSection
+                Group {
+                    accessSection
+                    calendarsSection
+                    categoriesSection
+                    claudeSection
+                    weatherSection
+                }
+                .listRowBackground(ThemeColor.card.view)
             }
             .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background(Theme.ink)
+            .listSurface()
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -38,7 +41,7 @@ struct SettingsView: View {
             }
             .task { attribution = try? await WeatherService.shared.attribution }
         }
-        .preferredColorScheme(.dark)
+        .sharedTheme(.almanac)
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 640)
         #endif
@@ -70,23 +73,23 @@ struct SettingsView: View {
     private var calendarsSection: some View {
         Section {
             ForEach(model.cache.calendars) { calendar in
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.s) {
                     Toggle(isOn: visibleBinding(calendar.id)) {
                         Label {
                             Text(calendar.name)
                         } icon: {
-                            Image(systemName: "circle.fill").foregroundStyle(Color(hex: calendar.colorHex))
+                            Image(systemName: "circle.fill").foregroundStyle(Color.stored(calendar.colorHex))
                         }
                     }
                     if let account = calendar.account {
-                        Text(account).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        Text(account).textRole(.caption).foregroundStyle(ThemeColor.dim)
                     }
                     Picker("Coloring", selection: pinBinding(calendar.id)) {
                         Text("Auto-color with Claude").tag(Self.autoColor)
                         Text("Keep calendar color").tag("")
                         ForEach(model.cache.categories) { Text("Always \($0.name)").tag($0.id) }
                     }
-                    .font(.system(size: 13))
+                    .textRole(.footnote)
                 }
             }
         } footer: {
@@ -97,11 +100,11 @@ struct SettingsView: View {
     private var categoriesSection: some View {
         Section {
             ForEach($model.cache.categories) { $category in
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.s) {
                     HStack {
-                        TextField("Name", text: $category.name).font(.system(size: 15, weight: .semibold))
+                        TextField("Name", text: $category.name).font(.subheadline.weight(.semibold))
                         Circle()
-                            .fill(Color(hex: model.categoryHex(category)))
+                            .fill(Color.stored(model.categoryHex(category)))
                             .frame(width: 10, height: 10)
                             .accessibilityHidden(true)
                         Picker("Color", selection: $category.colorId) {
@@ -111,8 +114,8 @@ struct SettingsView: View {
                         .fixedSize()
                     }
                     TextField("What belongs here, in your words", text: $category.details, axis: .vertical)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.muted)
+                        .textRole(.footnote)
+                        .foregroundStyle(ThemeColor.dim)
                         .lineLimit(2...5)
                 }
             }

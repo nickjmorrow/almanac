@@ -9,14 +9,17 @@ public enum NoteText {
         return result
     }
 
-    // swiftlint:disable:next force_try -- a constant pattern can't fail to compile
-    private static let htmlTag = try! NSRegularExpression(
-        pattern: "<\\s*/?\\s*(a|br|p|div|span|b|i|u|strong|em|ul|ol|li|h[1-6]|table|tr|td)\\b[^>]*>",
+    /// The patterns here are constants, so a failure is a typo that every NoteText test catches; it then matches nothing.
+    private static func regex(_ pattern: String, options: NSRegularExpression.Options = []) -> NSRegularExpression {
+        (try? NSRegularExpression(pattern: pattern, options: options)) ?? NSRegularExpression()
+    }
+
+    private static let htmlTag = regex(
+        "<\\s*/?\\s*(a|br|p|div|span|b|i|u|strong|em|ul|ol|li|h[1-6]|table|tr|td)\\b[^>]*>",
         options: .caseInsensitive)
-    // swiftlint:disable:next force_try
-    private static let anyTag = try! NSRegularExpression(pattern: "<(/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>")
-    // swiftlint:disable:next force_try
-    private static let href = try! NSRegularExpression(pattern: "href\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", options: .caseInsensitive)
+    private static let anyTag = regex("<(/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>")
+    private static let href = regex("href\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", options: .caseInsensitive)
+    private static let entity = regex("&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);")
     private static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
 
     static func looksLikeHTML(_ text: String) -> Bool {
@@ -83,8 +86,6 @@ public enum NoteText {
 
     private static func decodeEntities(_ text: String) -> String {
         guard text.contains("&") else { return text }
-        // swiftlint:disable:next force_try
-        let entity = try! NSRegularExpression(pattern: "&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);")
         var result = ""
         var cursor = text.startIndex
         for match in entity.matches(in: text, range: NSRange(text.startIndex..., in: text)) {

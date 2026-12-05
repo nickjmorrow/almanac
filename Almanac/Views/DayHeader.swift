@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// Date, weather, moon and tarot card at the top of a day column.
@@ -23,27 +24,27 @@ struct DayHeader: View {
     var body: some View {
         Group {
             if leading {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    HStack(spacing: Space.xs) {
                         weekday
                         Spacer(minLength: 0)
                         moonAndCard(Self.cardSize).frame(height: Self.cardSize.height)
                     }
-                    HStack(spacing: 4) {
+                    HStack(spacing: Space.xs) {
                         date(disc: Self.leadingDateDisc, size: 18)
                         Spacer(minLength: 0)
                         forecastHigh
                     }
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, Space.s)
             } else if compact {
-                VStack(spacing: 3) {
-                    HStack(spacing: 5) { weekday; date(disc: Self.compactDateDisc, size: 16) }
-                    HStack(spacing: 5) { forecastRow; moonAndCard(Self.compactCardSize) }
+                VStack(spacing: Space.xs) {
+                    HStack(spacing: Space.xs) { weekday; date(disc: Self.compactDateDisc, size: 16) }
+                    HStack(spacing: Space.xs) { forecastRow; moonAndCard(Self.compactCardSize) }
                         .frame(height: Self.forecastRowHeight)
                 }
             } else {
-                VStack(spacing: 3) {
+                VStack(spacing: Space.xs) {
                     weekday
                     date(disc: Self.dateDisc, size: 20)
                     forecastRow.frame(height: Self.forecastRowHeight)
@@ -51,7 +52,7 @@ struct DayHeader: View {
                 }
             }
         }
-        .padding(.vertical, compact ? 4 : 6)
+        .padding(.vertical, compact ? Space.xs : Space.s)
         .frame(maxWidth: .infinity, alignment: .top)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -72,33 +73,32 @@ struct DayHeader: View {
 
     private var weekday: some View {
         Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
-            .font(.system(size: 10, weight: .semibold))
-            .kerning(0.8)
-            .foregroundStyle(isToday ? Theme.gold : Theme.muted)
+            .textRole(.label)
+            .foregroundStyle(isToday ? ThemeColor.accent : ThemeColor.dim)
     }
 
     private func date(disc: CGFloat, size: CGFloat) -> some View {
         Text(day.formatted(.dateTime.day()))
-            .font(Theme.serif(size, bold: isToday))
-            .foregroundStyle(isToday ? Theme.ink : Theme.text)
+            .font(.baskerville(size, bold: isToday, relativeTo: .title3))
+            .foregroundStyle(isToday ? ThemeColor.onAccent : ThemeColor.text)
             .frame(width: disc, height: disc)
-            .background(isToday ? Theme.gold : .clear, in: Circle())
+            .background(ThemeColor.accent.opacity(isToday ? 1 : 0), in: Circle())
     }
 
     @ViewBuilder private var forecastRow: some View {
         if let forecast = model.forecast(on: day) {
             // A portrait iPhone's week columns only have room for the high.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 3) {
+                HStack(spacing: Space.xs) {
                     Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor)
                     Text("\(Int(forecast.high.rounded()))°")
-                        .foregroundStyle(Theme.text)
+                        .foregroundStyle(ThemeColor.text)
                     + Text("/\(Int(forecast.low.rounded()))°")
-                        .foregroundStyle(Theme.muted)
+                        .foregroundStyle(ThemeColor.dim)
                 }
                 forecastHigh
             }
-            .font(.system(size: 10))
+            .font(.caption2)
             .lineLimit(1)
         } else {
             // Past days and days beyond the forecast still hold the row, so columns line up.
@@ -109,26 +109,26 @@ struct DayHeader: View {
     /// Mac columns are too narrow for the high and low as well; the day sheet has both.
     @ViewBuilder private var forecastHigh: some View {
         if let forecast = model.forecast(on: day) {
-            HStack(spacing: 3) {
+            HStack(spacing: Space.xs) {
                 Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor)
-                Text("\(Int(forecast.high.rounded()))°").foregroundStyle(Theme.text)
+                Text("\(Int(forecast.high.rounded()))°").foregroundStyle(ThemeColor.text)
             }
-            .font(.system(size: 10))
+            .font(.caption2)
             .lineLimit(1)
         }
     }
 
     private func moonAndCard(_ cardSize: CGSize) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: Space.xs) {
             Image(systemName: MoonPhase.on(day).symbol)
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.text.opacity(0.85))
+                .font(.caption2)
+                .foregroundStyle(ThemeColor.text.opacity(0.85))
                 .help(Tooltip.moon(day))
             if let card = model.tarot(on: day), let image = Image(fileURL: TarotDeck.imageURL(card.id)) {
                 image.resizable().aspectRatio(contentMode: .fill)
                     .frame(width: cardSize.width, height: cardSize.height)
-                    .clipShape(RoundedRectangle(cornerRadius: 1.5))
-                    .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(Theme.gold.opacity(0.6), lineWidth: 0.5))
+                    .clipShape(RoundedRectangle(cornerRadius: GridRadius.thumb, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: GridRadius.thumb, style: .continuous).stroke(ThemeColor.accent.opacity(0.6), lineWidth: 0.5))
                     .help(Tooltip.card(card))
             }
         }

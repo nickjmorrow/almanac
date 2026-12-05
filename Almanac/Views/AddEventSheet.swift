@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
 /// The Fantastical-style field: type a sentence, watch the preview, press Return.
@@ -12,13 +13,13 @@ struct AddEventSheet: View {
 
     var body: some View {
         let parsed = applySlot(to: EventParser.parse(text, now: .now))
-        VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                Image(systemName: "plus").foregroundStyle(Theme.gold)
-                TextField("", text: $text, prompt: Text("Dinner with Ines fri 7pm at Bistro").foregroundStyle(Theme.muted))
+        VStack(spacing: Space.m) {
+            HStack(spacing: Space.m) {
+                Image(systemName: "plus").foregroundStyle(ThemeColor.accent)
+                TextField("", text: $text, prompt: Text("Dinner with Ines fri 7pm at Bistro").foregroundStyle(ThemeColor.dim))
                     .textFieldStyle(.plain)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Theme.text)
+                    .textRole(.secondary)
+                    .foregroundStyle(ThemeColor.text)
                     .focused($isFocused)
                     .submitLabel(.done)
                     .autocorrectionDisabled()
@@ -28,22 +29,22 @@ struct AddEventSheet: View {
                     #endif
                 if !text.isEmpty {
                     Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(Theme.muted)
+                        .buttonStyle(.plain).foregroundStyle(ThemeColor.dim)
                         .accessibilityLabel("Clear")
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(isFocused ? Theme.gold.opacity(0.7) : Theme.line))
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.m)
+            .background(ThemeColor.card, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                .stroke(isFocused ? AnyShapeStyle(ThemeColor.accent.opacity(0.7)) : AnyShapeStyle(ThemeColor.line)))
             if slot != nil || !text.trimmingCharacters(in: .whitespaces).isEmpty {
                 PreviewCard(model: model, parsed: parsed)
             }
             Spacer(minLength: 0)
         }
-        .padding(16)
-        .background(Theme.ink)
-        .preferredColorScheme(.dark)
+        .padding(Space.l)
+        .sharedTheme(.almanac)
         .onAppear { isFocused = true }
         .onDisappear { logAbandonedText() }
         #if os(iOS)
@@ -84,10 +85,10 @@ private struct PreviewCard: View {
     let parsed: ParsedEvent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             Text(parsed.title.isEmpty ? "New event" : parsed.title)
-                .font(Theme.serif(19, bold: true))
-                .foregroundStyle(Theme.gold)
+                .font(.baskerville(19, bold: true, relativeTo: .title3))
+                .foregroundStyle(ThemeColor.accent)
                 .lineLimit(2)
             row("calendar", whenText)
             if let location = parsed.location { row("mappin.and.ellipse", location) }
@@ -95,18 +96,15 @@ private struct PreviewCard: View {
             if let minutes = parsed.alertMinutes { row("bell", "\(Self.describe(minutes: minutes)) before") }
             row("square.stack", model.calendarFor(hint: parsed.calendarHint)?.name ?? "No calendar")
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
+        .cardSurface()
     }
 
     private func row(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol).frame(width: 16).foregroundStyle(Theme.muted)
-            Text(text).foregroundStyle(Theme.text)
+        HStack(spacing: Space.s) {
+            Image(systemName: symbol).frame(width: 16).foregroundStyle(ThemeColor.dim)
+            Text(text).foregroundStyle(ThemeColor.text)
         }
-        .font(.system(size: 13))
+        .textRole(.footnote)
     }
 
     private var whenText: String {
