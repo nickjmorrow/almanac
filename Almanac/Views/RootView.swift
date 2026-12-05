@@ -16,6 +16,7 @@ struct RootView: View {
     @State private var showingSettings = false
     @State private var showingAdd = false
     @State private var isTickerExpanded = false
+    @State private var showingMonthJump = false
     @State private var selectedEvent: CalEvent?
     @State private var selectedDay: DaySelection?
     @State private var draggedSlot: SlotSelection?
@@ -40,7 +41,8 @@ struct RootView: View {
             #else
             VStack(spacing: 0) {
                 TopBar(model: model, mode: modeBinding, modes: pickerModes, title: title,
-                       showingSettings: $showingSettings, onStep: step, onToday: goToToday)
+                       showingSettings: $showingSettings, onStep: step, onToday: goToToday,
+                       onTitle: { showingMonthJump = true })
                 content
             }
             VStack {
@@ -63,6 +65,7 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .newEvent)) { _ in showingAdd = true }
         #if os(iOS)
         .sheet(isPresented: $showingAdd) { AddEventSheet(model: model) }
+        .sheet(isPresented: $showingMonthJump) { MonthJump(shown: title, range: shownRange, onPick: jump) }
         #endif
         .sheet(isPresented: $showingSettings) { SettingsView(model: model) }
         .sheet(item: $draggedSlot) { AddEventSheet(model: model, slot: $0.interval) }
@@ -78,12 +81,14 @@ struct RootView: View {
             switch shownMode {
             case .month:
                 MonthView(model: model, firstDay: $firstDay, onOpenDay: open)
+                    .onSidewaysSwipe(step)
             case .list:
                 VStack(spacing: 0) {
                     DayTicker(model: model, firstDay: $firstDay, isExpanded: $isTickerExpanded)
                     Theme.line.frame(height: 0.5)
                     AgendaList(model: model, firstDay: $firstDay, followsScroll: true,
                                onSelectEvent: { selectedEvent = $0 })
+                        .onSidewaysSwipe(stepDay)
                 }
             case .day, .week:
                 WeekView(model: model, firstDay: $firstDay, dayCount: shownMode == .day ? 1 : 7,
@@ -96,7 +101,7 @@ struct RootView: View {
         }
     }
 
-    /// A portrait iPhone has List, Day and Month; landscape and the Mac have Day, Week and Month.
+    /// A portrait iPhone has List, Day, Week and Month; landscape and the Mac have Day, Week and Month.
     private var isPhonePortrait: Bool {
         #if os(iOS)
         verticalSizeClass != .compact
@@ -105,15 +110,11 @@ struct RootView: View {
         #endif
     }
 
-    private var pickerModes: [CalendarMode] { isPhonePortrait ? [.list, .day, .month] : [.day, .week, .month] }
+    private var pickerModes: [CalendarMode] { isPhonePortrait ? [.list, .day, .week, .month] : [.day, .week, .month] }
 
-    /// The stored choice, mapped to what this screen can show: List and Week stand in for each other.
+    /// The stored choice, mapped to what this screen can show: Week stands in for List off a portrait iPhone.
     private var shownMode: CalendarMode {
-        switch mode {
-        case .list: isPhonePortrait ? .list : .week
-        case .week: isPhonePortrait ? .list : .week
-        default: mode
-        }
+        mode == .list && !isPhonePortrait ? .week : mode
     }
 
     private var modeBinding: Binding<CalendarMode> {
@@ -121,8 +122,13 @@ struct RootView: View {
         Binding(get: { shownMode }, set: { switchTo($0) })
     }
 
+    /// The month the title names: for a week, the one most of its days fall in.
     private var title: Date {
-        shownMode == .month ? MonthView.focusDate(top: firstDay) : firstDay
+        switch shownMode {
+        case .month: MonthView.focusDate(top: firstDay)
+        case .week: Calendar.current.date(byAdding: .day, value: 3, to: firstDay) ?? firstDay
+        case .day, .list: firstDay
+        }
     }
 
     /// How many days the mini month shades as the current view.
@@ -180,6 +186,23 @@ struct RootView: View {
         }
     }
 
+    private func stepDay(_ direction: Int) {
+        firstDay = Calendar.current.date(byAdding: .day, value: direction, to: firstDay) ?? firstDay
+    }
+
+    #if os(iOS)
+    private var shownRange: ClosedRange<Date> {
+        let days = AppModel.shownDays()
+        return (days.first ?? .now)...(days.last ?? .now)
+    }
+
+    /// A month picked from the title: today when it's this month, otherwise the month's first day.
+    private func jump(toMonth month: Date) {
+        let today = Calendar.current.startOfDay(for: .now)
+        select(Calendar.current.isDate(today, equalTo: month, toGranularity: .month) ? today : month)
+    }
+    #endif
+
     private func goToToday() {
         let today = Calendar.current.startOfDay(for: .now)
         switch shownMode {
@@ -213,6 +236,8 @@ private struct Navigation: View {
             Button { onStep(1) } label: { Image(systemName: "chevron.right").frame(width: 28, height: 28).contentShape(Rectangle()) }
                 .accessibilityLabel("Next")
         }
+        // Never squeezed: a long month name shortens instead of wrapping "Today".
+        .fixedSize()
         .contentShape(Rectangle())
     }
 }
@@ -272,12 +297,13 @@ private struct TopBar: View {
     @Binding var showingSettings: Bool
     let onStep: (Int) -> Void
     let onToday: () -> Void
+    let onTitle: () -> Void
 
     var body: some View {
         // One row when it fits (landscape); the view picker drops to its own row in portrait.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 14) {
-                titleText
+                titleButton
                 Spacer(minLength: 8)
                 status
                 ModePicker(mode: $mode, modes: modes).fixedSize()
@@ -287,7 +313,7 @@ private struct TopBar: View {
             }
             VStack(spacing: 8) {
                 HStack(spacing: 14) {
-                    titleText
+                    titleButton
                     Spacer(minLength: 8)
                     status
                     Navigation(onStep: onStep, onToday: onToday)
@@ -303,12 +329,31 @@ private struct TopBar: View {
         .padding(.vertical, 10)
     }
 
-    private var titleText: some View {
-        (Text(title.formatted(.dateTime.month(.wide))).foregroundStyle(Theme.text)
-         + Text(" " + title.formatted(.dateTime.year())).foregroundStyle(Theme.gold))
-            .font(Theme.serif(24, bold: true))
-            .lineLimit(1)
-            .fixedSize()
+    /// Opens the month jump; the month shortens ("Sep") when the full name would crowd the buttons.
+    private var titleButton: some View {
+        Button(action: onTitle) {
+            ViewThatFits(in: .horizontal) {
+                titleText(month: .wide)
+                titleText(month: .abbreviated)
+            }
+            .contentShape(Rectangle())
+        }
+        .layoutPriority(1)
+        .accessibilityLabel(title.formatted(.dateTime.month(.wide).year()))
+        .accessibilityHint("Jumps to another month")
+    }
+
+    private func titleText(month: Date.FormatStyle.Symbol.Month) -> some View {
+        HStack(spacing: 5) {
+            (Text(title.formatted(.dateTime.month(month))).foregroundStyle(Theme.text)
+             + Text(" " + title.formatted(.dateTime.year())).foregroundStyle(Theme.gold))
+                .font(Theme.serif(24, bold: true))
+                .lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+        }
+        .fixedSize()
     }
 
     @ViewBuilder private var status: some View {

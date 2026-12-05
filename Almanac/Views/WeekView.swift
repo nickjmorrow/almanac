@@ -25,6 +25,9 @@ struct WeekView: View {
     @State private var scroll = ScrollOffset()
     /// The leftmost day, kept by the scroll view itself.
     @State private var leadingDay: Date?
+    #if os(iOS)
+    @State private var dragStart = DragStart()
+    #endif
 
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -72,7 +75,20 @@ struct WeekView: View {
                             }
                             .coordinateSpace(.named(Self.gridSpace))
                             .scrollIndicators(.hidden)
+                            #if os(iOS)
+                            .scrollTargetBehavior(ColumnPager(columnWidth: width, columnsPerPage: dayCount,
+                                                              firstPageColumn: firstPageColumn, columnCount: days.count,
+                                                              dragStart: dragStart))
+                            .onScrollPhaseChange { _, phase, context in
+                                switch phase {
+                                case .interacting: dragStart.x = context.geometry.contentOffset.x
+                                case .idle, .animating: dragStart.x = nil
+                                default: break
+                                }
+                            }
+                            #else
                             .scrollTargetBehavior(.viewAligned)
+                            #endif
                             .scrollPosition(id: $leadingDay, anchor: .leading)
                             #if os(macOS)
                             HourGutter(width: Self.gutterWidth, isTrailing: true, showsNow: true)
@@ -126,6 +142,12 @@ struct WeekView: View {
         return days[min(max(count, 0), days.count - 1)]
     }
 
+    /// Where a swipe's pages begin: the first Sunday for whole weeks, the first day otherwise.
+    private var firstPageColumn: Int {
+        guard dayCount == 7 else { return 0 }
+        return days.firstIndex { Calendar.current.component(.weekday, from: $0) == 1 } ?? 0
+    }
+
     /// The 7-day view starts on Sunday; fewer days start wherever you are.
     private func alignToWeek() {
         guard dayCount == 7 else { return }
@@ -144,6 +166,31 @@ struct WeekView: View {
         proxy.scrollTo("hour-\(hour)", anchor: .top)
     }
 }
+
+#if os(iOS)
+/// A swipe turns one page (a day, or a whole week) however hard the flick.
+private struct ColumnPager: ScrollTargetBehavior {
+    let columnWidth: CGFloat
+    let columnsPerPage: Int
+    let firstPageColumn: Int
+    let columnCount: Int
+    let dragStart: DragStart
+
+    func updateTarget(_ target: inout ScrollTarget, context _: TargetContext) {
+        // Also called for resizes and jumps made in code, which already land where they should.
+        guard let start = dragStart.x else { return }
+        target.rect.origin.x = ColumnPaging.restingOffset(
+            start: start, predicted: target.rect.minX, columnWidth: columnWidth,
+            columnsPerPage: columnsPerPage, firstPageColumn: firstPageColumn, columnCount: columnCount)
+    }
+}
+
+/// Where the grid sat when a finger last went down on it; nil unless a swipe is under way.
+/// Only the scroll view touches it, on the main thread.
+private final class DragStart: @unchecked Sendable {
+    var x: CGFloat?
+}
+#endif
 
 /// The grid's sideways offset, kept apart so only the strips that follow it redraw while scrolling.
 @MainActor @Observable
@@ -252,7 +299,15 @@ private struct DayColumn: View {
                 }
                 .frame(height: WeekView.hourHeight * 24)
                 .contentShape(Rectangle())
+                #if os(macOS)
                 .gesture(createGesture)
+                #else
+                .gesture(HoldDrag(onChange: { draft = slot(from: $0, to: $1) },
+                                  onEnd: { start, end in
+                                      draft = nil
+                                      if let start, let end { onCreate(slot(from: start, to: end)) }
+                                  }))
+                #endif
                 Theme.line.frame(width: 0.5).frame(maxHeight: .infinity)
 
                 ForEach(DayLayout.place(model.events(on: day), on: day)) { placed in
@@ -287,31 +342,19 @@ private struct DayColumn: View {
     #if os(macOS)
     private var createGesture: some Gesture {
         DragGesture(minimumDistance: 4)
-            .onChanged { draft = slot($0) }
+            .onChanged { draft = slot(from: $0.startLocation.y, to: $0.location.y) }
             .onEnded { value in
                 draft = nil
-                onCreate(slot(value))
-            }
-    }
-    #else
-    /// A hold first, so a plain swipe still scrolls the grid.
-    private var createGesture: some Gesture {
-        LongPressGesture(minimumDuration: 0.3)
-            .sequenced(before: DragGesture(minimumDistance: 0))
-            .onChanged { value in
-                if case .second(true, let drag?) = value { draft = slot(drag) }
-            }
-            .onEnded { value in
-                draft = nil
-                if case .second(true, let drag?) = value { onCreate(slot(drag)) }
+                onCreate(slot(from: value.startLocation.y, to: value.location.y))
             }
     }
     #endif
 
-    private func slot(_ drag: DragGesture.Value) -> DateInterval {
+    /// The time range between two heights in the column.
+    private func slot(from startY: CGFloat, to endY: CGFloat) -> DateInterval {
         DragSlot.interval(on: day,
-                          fromMinute: drag.startLocation.y / WeekView.hourHeight * 60,
-                          toMinute: drag.location.y / WeekView.hourHeight * 60)
+                          fromMinute: startY / WeekView.hourHeight * 60,
+                          toMinute: endY / WeekView.hourHeight * 60)
     }
 
     /// Wall-clock position, so days when clocks change still line up with the hour labels.
@@ -329,6 +372,48 @@ private struct DayColumn: View {
         max(offset(placed.end) - offset(placed.start) - 1, 16)
     }
 }
+
+#if os(iOS)
+/// A hold, then a drag, reported as the heights it started and now sits at. UIKit's long press,
+/// because a SwiftUI long-press-then-drag on the grid swallows the swipes that scroll it.
+private struct HoldDrag: UIGestureRecognizerRepresentable {
+    private static let holdSeconds = 0.3
+
+    let onChange: (_ startY: CGFloat, _ currentY: CGFloat) -> Void
+    /// Both nil when the hold was cancelled.
+    let onEnd: (_ startY: CGFloat?, _ endY: CGFloat?) -> Void
+
+    final class Coordinator {
+        var startY: CGFloat?
+    }
+
+    func makeCoordinator(converter _: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context _: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = Self.holdSeconds
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        let currentY = context.converter.localLocation.y
+        let coordinator = context.coordinator
+        switch recognizer.state {
+        case .began:
+            coordinator.startY = currentY
+            onChange(currentY, currentY)
+        case .changed:
+            if let startY = coordinator.startY { onChange(startY, currentY) }
+        case .ended:
+            onEnd(coordinator.startY, currentY)
+            coordinator.startY = nil
+        default:
+            onEnd(nil, nil)
+            coordinator.startY = nil
+        }
+    }
+}
+#endif
 
 private struct DraftBlock: View {
     let interval: DateInterval

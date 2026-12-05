@@ -87,16 +87,19 @@ struct DayHeader: View {
 
     @ViewBuilder private var forecastRow: some View {
         if let forecast = model.forecast(on: day) {
-            HStack(spacing: 3) {
-                Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor)
-                Text("\(Int(forecast.high.rounded()))°")
-                    .foregroundStyle(Theme.text)
-                + Text("/\(Int(forecast.low.rounded()))°")
-                    .foregroundStyle(Theme.muted)
+            // A portrait iPhone's week columns only have room for the high.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 3) {
+                    Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor)
+                    Text("\(Int(forecast.high.rounded()))°")
+                        .foregroundStyle(Theme.text)
+                    + Text("/\(Int(forecast.low.rounded()))°")
+                        .foregroundStyle(Theme.muted)
+                }
+                forecastHigh
             }
             .font(.system(size: 10))
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
         } else {
             // Past days and days beyond the forecast still hold the row, so columns line up.
             Color.clear.frame(width: 1)
