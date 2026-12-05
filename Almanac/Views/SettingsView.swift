@@ -14,6 +14,8 @@ struct SettingsView: View {
         ("7", "Peacock"), ("8", "Graphite"), ("9", "Blueberry"), ("10", "Basil"), ("11", "Tomato"),
     ]
     private static let autoColor = "auto"
+    private static let swatchSize: CGFloat = 18
+    private static let swatchTargetInset = (Target.minimum - swatchSize) / 2
 
     var body: some View {
         NavigationStack {
@@ -100,23 +102,38 @@ struct SettingsView: View {
     private var categoriesSection: some View {
         Section {
             ForEach($model.cache.categories) { $category in
-                VStack(alignment: .leading, spacing: Space.s) {
-                    HStack {
-                        TextField("Name", text: $category.name).font(.subheadline.weight(.semibold))
-                        Circle()
-                            .fill(Color.stored(model.categoryHex(category)))
-                            .frame(width: 10, height: 10)
-                            .accessibilityHidden(true)
+                // The color swatch leads and is itself the color menu, so the row reads left to right as one unit.
+                HStack(alignment: .top, spacing: Space.m) {
+                    Menu {
                         Picker("Color", selection: $category.colorId) {
                             ForEach(Self.googleColorNames, id: \.id) { Text($0.name).tag($0.id) }
                         }
-                        .labelsHidden()
-                        .fixedSize()
+                        .pickerStyle(.inline)
+                    } label: {
+                        Circle()
+                            .fill(Color.stored(model.categoryHex(category)))
+                            .frame(width: Self.swatchSize, height: Self.swatchSize)
+                            // Drawn small, tappable at the full target size.
+                            .padding(Self.swatchTargetInset)
+                            .contentShape(.rect)
+                            .padding(-Self.swatchTargetInset)
                     }
-                    TextField("What belongs here, in your words", text: $category.details, axis: .vertical)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Color")
+                    .accessibilityValue(Self.googleColorNames.first { $0.id == category.colorId }?.name ?? "")
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        TextField("Name", text: $category.name, prompt: Text("Name"))
+                            .font(.subheadline.weight(.semibold))
+                        TextField(
+                            "Description", text: $category.details, prompt: Text("What belongs here, in your words"), axis: .vertical
+                        )
                         .textRole(.footnote)
                         .foregroundStyle(ThemeColor.dim)
                         .lineLimit(2...5)
+                    }
+                    // A Mac form otherwise puts each field's label at the left edge and its text at the right.
+                    .labelsHidden()
+                    .multilineTextAlignment(.leading)
                 }
             }
             .onDelete { model.cache.categories.remove(atOffsets: $0) }
