@@ -5,7 +5,7 @@ let package = Package(
     name: "AlmanacKit",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [.library(name: "AlmanacKit", targets: ["AlmanacKit"])],
-    dependencies: [.package(url: "https://github.com/nickjmorrow/shared-ui", from: "0.5.1")],
+    dependencies: [.package(url: "https://github.com/nickjmorrow/shared-ui", from: "0.5.3")],
     targets: [
         .target(
             name: "AlmanacKit",

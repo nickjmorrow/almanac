@@ -35,7 +35,7 @@ struct EventDetailSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Title", text: $title).font(.baskerville(20, bold: true, relativeTo: .title3)).foregroundStyle(ThemeColor.accent)
+                    TextField("Title", text: $title).titleFace(size: 20, relativeTo: .title3, bold: true).foregroundStyle(ThemeColor.accent)
                     TextField("Location", text: $location)
                 }
                 .listRowBackground(ThemeColor.card.view)

@@ -29,9 +29,14 @@ struct YearView: View {
                 VStack(alignment: .leading, spacing: Space.l) {
                     if showsYear {
                         Text(year.formatted(.dateTime.year()))
-                            .font(.baskerville(28, bold: true, relativeTo: .title))
+                            .titleFace(size: 28, relativeTo: .title, bold: true)
                             .foregroundStyle(ThemeColor.accent)
                             .accessibilityAddTraits(.isHeader)
+                    }
+                    if months.contains(where: { !isInRange($0) }) {
+                        Label(rangeNote, systemImage: "info.circle")
+                            .textRole(.footnote)
+                            .foregroundStyle(ThemeColor.dim)
                     }
                     LazyVGrid(columns: columns, spacing: Space.xl) {
                         ForEach(months, id: \.self) { month in
@@ -55,6 +60,13 @@ struct YearView: View {
         let calendar = Calendar.current
         let year = calendar.component(.year, from: date)
         return (1...12).compactMap { calendar.date(from: DateComponents(year: year, month: $0, day: 1)) }
+    }
+
+    /// Why some months are dimmed: Almanac only loads a window of days around today.
+    private var rangeNote: String {
+        let style = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        return "Almanac loads \(range.lowerBound.formatted(style)) to \(range.upperBound.formatted(style)); "
+            + "months outside that are dimmed and can't be opened."
     }
 
     private func isInRange(_ month: Date) -> Bool {
@@ -85,7 +97,7 @@ private struct YearMonth: View {
         let top = MonthView.top(forMonthOf: month)
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(month.formatted(.dateTime.month(.wide)))
-                .font(.baskerville(17, bold: true, relativeTo: .headline))
+                .titleFace(size: 17, relativeTo: .headline, bold: true)
                 .foregroundStyle(calendar.isDate(month, equalTo: .now, toGranularity: .month) ? ThemeColor.accent : ThemeColor.text)
                 .lineLimit(1)
             VStack(spacing: 0) {

@@ -327,6 +327,7 @@ private struct MacToolbar: View {
             HStack(spacing: Space.m) {
                 Navigation(onStep: onStep, onToday: onToday)
                 Spacer()
+                if model.isSample { SampleChip() }
                 if let status = statusText(model) {
                     Text(status).font(.caption2).foregroundStyle(ThemeColor.dim).lineLimit(1)
                 }
@@ -369,11 +370,13 @@ private struct TopBar: View {
                 HStack(spacing: Space.l) {
                     titleButton
                     Spacer(minLength: 8)
-                    status
+                    if !model.isSample { status }
                     Navigation(onStep: onStep, onToday: onToday)
                     RefreshButton(model: model)
                     settingsButton
                 }
+                // In portrait the chip gets its own line so its words show, not just the flask.
+                if model.isSample { SampleChip().frame(maxWidth: .infinity, alignment: .leading) }
                 ModePicker(mode: $mode, modes: modes)
             }
         }
@@ -401,7 +404,7 @@ private struct TopBar: View {
         HStack(spacing: Space.xs) {
             (Text(showsMonth ? title.formatted(.dateTime.month(month)) + " " : "").foregroundStyle(ThemeColor.text)
              + Text(title.formatted(.dateTime.year())).foregroundStyle(ThemeColor.accent))
-                .font(.baskerville(24, bold: true, relativeTo: .title2))
+                .titleFace(size: 24, relativeTo: .title2, bold: true)
                 .lineLimit(1)
             Image(systemName: showsMonth ? "chevron.down" : "chevron.up")
                 .font(.caption2.weight(.semibold))
@@ -411,7 +414,9 @@ private struct TopBar: View {
     }
 
     @ViewBuilder private var status: some View {
-        if let status = statusText(model) {
+        if model.isSample {
+            SampleChip()
+        } else if let status = statusText(model) {
             Text(status).font(.caption2).foregroundStyle(ThemeColor.dim).lineLimit(1)
         }
     }
@@ -440,13 +445,21 @@ private struct AddButton: View {
 }
 #endif
 
+/// Marks a `-sample` launch, so made-up events are never mistaken for the real calendar.
+private struct SampleChip: View {
+    var body: some View {
+        Chip("Sample data", systemImage: "flask", tone: .warning)
+            .help("Launched with -sample: made-up events, nothing is read from or saved to your calendars.")
+    }
+}
+
 private struct AccessPrompt: View {
     let model: AppModel
 
     var body: some View {
         VStack(spacing: Space.l) {
             Spacer()
-            Text("Almanac").font(.baskerville(34, bold: true, relativeTo: .largeTitle)).foregroundStyle(ThemeColor.accent)
+            Text("Almanac").titleFace(size: 34, relativeTo: .largeTitle, bold: true).foregroundStyle(ThemeColor.accent)
             if model.accessDenied {
                 Text(Self.deniedHelp)
                     .textRole(.footnote).foregroundStyle(ThemeColor.dim)

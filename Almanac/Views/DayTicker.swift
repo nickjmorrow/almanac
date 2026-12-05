@@ -103,7 +103,7 @@ private struct DayTile: View {
                     .textRole(.label)
                     .foregroundStyle(ThemeColor.dim)
                 Text(day.formatted(.dateTime.day()))
-                    .font(.baskerville(18, bold: isSelected || isToday, relativeTo: .title3))
+                    .titleFace(size: 18, relativeTo: .title3, bold: isSelected || isToday)
                     .foregroundStyle(isSelected ? ThemeColor.onAccent : isToday ? ThemeColor.accent : ThemeColor.text)
                     .frame(width: 34, height: 34)
                     .background(ThemeColor.accent.opacity(isSelected ? 1 : 0), in: Circle())

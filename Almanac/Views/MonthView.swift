@@ -174,7 +174,7 @@ private struct MonthCell: View {
 
     private var dateNumber: some View {
         Text(day.formatted(.dateTime.day()))
-            .font(.baskerville(13, bold: isToday, relativeTo: .footnote))
+            .titleFace(size: 13, relativeTo: .footnote, bold: isToday)
             .foregroundStyle(isToday ? ThemeColor.onAccent : isWeekend ? ThemeColor.dim : ThemeColor.text)
             .frame(width: 22, height: 22)
             .background(ThemeColor.accent.opacity(isToday ? 1 : 0), in: Circle())

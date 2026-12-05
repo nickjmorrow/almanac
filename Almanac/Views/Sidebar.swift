@@ -46,7 +46,7 @@ struct Sidebar: View {
             Button(action: onTitle) {
                 (Text(displayMonth.formatted(.dateTime.month(.wide))).foregroundStyle(ThemeColor.text)
                  + Text(" " + displayMonth.formatted(.dateTime.year())).foregroundStyle(ThemeColor.accent))
-                    .font(.baskerville(22, bold: true, relativeTo: .title2))
+                    .titleFace(size: 22, relativeTo: .title2, bold: true)
                     .lineLimit(1)
                     .contentShape(Rectangle())
             }

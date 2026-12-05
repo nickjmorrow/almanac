@@ -80,7 +80,7 @@ struct DayHeader: View {
 
     private func date(disc: CGFloat, size: CGFloat) -> some View {
         Text(day.formatted(.dateTime.day()))
-            .font(.baskerville(size, bold: isToday, relativeTo: .title3))
+            .titleFace(size: size, relativeTo: .title3, bold: isToday)
             .foregroundStyle(isToday ? ThemeColor.onAccent : ThemeColor.text)
             .frame(width: disc, height: disc)
             .background(ThemeColor.accent.opacity(isToday ? 1 : 0), in: Circle())

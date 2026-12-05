@@ -42,7 +42,7 @@ struct ColoringRulesView: View {
 
     private func step(_ n: Int, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-            Text("\(n)").font(.baskerville(15, bold: true, relativeTo: .subheadline)).foregroundStyle(ThemeColor.accent).frame(width: 14)
+            Text("\(n)").titleFace(size: 15, relativeTo: .subheadline, bold: true).foregroundStyle(ThemeColor.accent).frame(width: 14)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(title).font(.subheadline.weight(.semibold))
                 Text(detail).textRole(.caption).foregroundStyle(ThemeColor.dim)

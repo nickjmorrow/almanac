@@ -4,13 +4,6 @@ import SwiftUI
 // What Almanac's look adds to SharedUI's Almanac theme. Colors, text roles, spacing and the standard radii come
 // from SharedUI (read its AGENTS.md); only what it doesn't have yet lives here.
 
-public extension Font {
-    /// Almanac's title face. It grows with Dynamic Type like the text style it stands in for.
-    static func baskerville(_ size: CGFloat, bold: Bool = false, relativeTo style: Font.TextStyle) -> Font {
-        .custom(bold ? "Baskerville-SemiBold" : "Baskerville", size: size, relativeTo: style)
-    }
-}
-
 public extension Color {
     /// A color stored as data: a calendar's or a category's "#RRGGBB". Anything unreadable draws as the theme's dim.
     static func stored(_ hex: String) -> Color {
@@ -18,13 +11,11 @@ public extension Color {
     }
 }
 
-/// Saturday and Sunday in the calendar grids: a soft fill behind their columns and dimmer day numbers,
-/// so the shape of the week reads at a glance.
+/// Saturday and Sunday in the calendar grids: a cool blue wash behind their columns, apart from the gold that marks
+/// today and what you can tap, and dimmer day numbers, so the shape of the week reads at a glance.
 public enum Weekend {
-    private static let fillOpacity = 0.45
-
-    /// The fill behind a weekend column. It shows on both the background and the card ground.
-    public static var fill: some View { ThemeColor.line.view.opacity(fillOpacity) }
+    /// The fill behind a weekend column: the theme's info blue at its callout strength.
+    public static var fill: some View { ThemeColor.info.soft().view }
 
     public static func contains(_ day: Date, calendar: Calendar = .current) -> Bool {
         calendar.isDateInWeekend(day)

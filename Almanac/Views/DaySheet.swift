@@ -14,7 +14,7 @@ struct DaySheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xl) {
                     Text(day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                        .font(.baskerville(28, bold: true, relativeTo: .title))
+                        .titleFace(size: 28, relativeTo: .title, bold: true)
                         .foregroundStyle(ThemeColor.accent)
                     if let forecast = model.forecast(on: day) { weather(forecast) }
                     moon
@@ -71,9 +71,9 @@ struct DaySheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
             }
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(card.name).font(.baskerville(20, bold: true, relativeTo: .title3)).foregroundStyle(ThemeColor.accent)
+                Text(card.name).titleFace(size: 20, relativeTo: .title3, bold: true).foregroundStyle(ThemeColor.accent)
                 Text(card.keywords).font(.caption.italic()).foregroundStyle(ThemeColor.dim)
-                Text(card.meaning).font(.baskerville(15, relativeTo: .subheadline)).foregroundStyle(ThemeColor.text)
+                Text(card.meaning).titleFace(size: 15, relativeTo: .subheadline, bold: false).foregroundStyle(ThemeColor.text)
             }
         }
     }
@@ -82,7 +82,7 @@ struct DaySheet: View {
         let list = model.events(on: day)
         return VStack(alignment: .leading, spacing: Space.m) {
             if list.isEmpty {
-                Text("No events").font(.baskerville(15, relativeTo: .subheadline)).foregroundStyle(ThemeColor.dim)
+                Text("No events").titleFace(size: 15, relativeTo: .subheadline, bold: false).foregroundStyle(ThemeColor.dim)
             }
             ForEach(list) { event in
                 Button { onSelectEvent(event) } label: {
