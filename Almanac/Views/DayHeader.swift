@@ -54,6 +54,7 @@ struct DayHeader: View {
         }
         .padding(.vertical, compact ? Space.xs : Space.s)
         .frame(maxWidth: .infinity, alignment: .top)
+        .background(Weekend.fill.opacity(Weekend.contains(day) ? 1 : 0))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenSummary)

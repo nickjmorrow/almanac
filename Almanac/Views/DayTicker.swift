@@ -115,6 +115,7 @@ private struct DayTile: View {
                 .frame(height: 5)
             }
             .frame(maxWidth: .infinity)
+            .background(Weekend.fill.opacity(Weekend.contains(day) ? 1 : 0))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

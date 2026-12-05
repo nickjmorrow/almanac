@@ -340,6 +340,7 @@ private struct DayColumn: View {
         }
         .frame(maxWidth: .infinity)
         .background(ThemeColor.card.opacity(Calendar.current.isDateInToday(day) ? 1 : 0))
+        .background(Weekend.fill.opacity(Weekend.contains(day) && !Calendar.current.isDateInToday(day) ? 1 : 0))
     }
 
     #if os(macOS)

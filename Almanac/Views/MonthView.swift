@@ -19,14 +19,15 @@ struct MonthView: View {
         let focusMonth = Self.focusDate(top: firstDay)
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                ForEach(Array(Calendar.current.veryShortWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                ForEach(Array(Calendar.current.veryShortWeekdaySymbols.enumerated()), id: \.offset) { index, symbol in
                     Text(symbol)
                         .textRole(.label)
                         .foregroundStyle(ThemeColor.dim)
+                        .padding(.vertical, Space.s)
                         .frame(maxWidth: .infinity)
+                        .background(Weekend.fill.opacity(Weekend.contains(weekdayIndex: index) ? 1 : 0))
                 }
             }
-            .padding(.vertical, Space.s)
             GeometryReader { geometry in
                 let height = max(geometry.size.height / CGFloat(Self.visibleWeeks), 1)
                 ScrollView(.vertical) {
@@ -126,6 +127,7 @@ private struct MonthCell: View {
     private static let outOfMonthOpacity = 0.4
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
+    private var isWeekend: Bool { Weekend.contains(day) }
 
     var body: some View {
         let events = model.events(on: day)
@@ -146,6 +148,7 @@ private struct MonthCell: View {
         .padding(Space.xxs)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .opacity(isInFocus ? 1 : Self.outOfMonthOpacity)
+        .background(Weekend.fill.opacity(isWeekend ? 1 : 0))
         .overlay(alignment: .leading) { ThemeColor.line.view.frame(width: 0.5) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -172,7 +175,7 @@ private struct MonthCell: View {
     private var dateNumber: some View {
         Text(day.formatted(.dateTime.day()))
             .font(.baskerville(13, bold: isToday, relativeTo: .footnote))
-            .foregroundStyle(isToday ? ThemeColor.onAccent : ThemeColor.text)
+            .foregroundStyle(isToday ? ThemeColor.onAccent : isWeekend ? ThemeColor.dim : ThemeColor.text)
             .frame(width: 22, height: 22)
             .background(ThemeColor.accent.opacity(isToday ? 1 : 0), in: Circle())
     }

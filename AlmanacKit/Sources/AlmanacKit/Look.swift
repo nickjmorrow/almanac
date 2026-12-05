@@ -18,6 +18,26 @@ public extension Color {
     }
 }
 
+/// Saturday and Sunday in the calendar grids: a soft fill behind their columns and dimmer day numbers,
+/// so the shape of the week reads at a glance.
+public enum Weekend {
+    private static let fillOpacity = 0.45
+
+    /// The fill behind a weekend column. It shows on both the background and the card ground.
+    public static var fill: some View { ThemeColor.line.view.opacity(fillOpacity) }
+
+    public static func contains(_ day: Date, calendar: Calendar = .current) -> Bool {
+        calendar.isDateInWeekend(day)
+    }
+
+    /// For a column header: `index` counts from Sunday, as `Calendar.weekdaySymbols` does.
+    public static func contains(weekdayIndex index: Int, calendar: Calendar = .current) -> Bool {
+        guard let day = calendar.nextDate(after: .now, matching: DateComponents(weekday: index + 1),
+                                          matchingPolicy: .nextTime) else { return false }
+        return calendar.isDateInWeekend(day)
+    }
+}
+
 public extension DynamicTypeSize {
     /// The largest text size the calendar grids follow: their columns and hour rows have fixed sizes, so past this
     /// the text would be cut off. Lists and sheets follow every size.

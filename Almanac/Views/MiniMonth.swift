@@ -22,14 +22,15 @@ struct MiniMonth: View {
             Agenda.days(events: model.visibleEvents, from: weeks[0], through: last).map { ($0.day, $0.events) })
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                ForEach(Array(Calendar.current.veryShortWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                ForEach(Array(Calendar.current.veryShortWeekdaySymbols.enumerated()), id: \.offset) { index, symbol in
                     Text(symbol)
                         .textRole(.label)
                         .foregroundStyle(ThemeColor.dim)
+                        .padding(.vertical, Space.xs)
                         .frame(maxWidth: .infinity)
+                        .background(Weekend.fill.opacity(Weekend.contains(weekdayIndex: index) ? 1 : 0))
                 }
             }
-            .padding(.bottom, Space.xs)
             ForEach(weeks, id: \.self) { week in
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { offset in
@@ -57,11 +58,13 @@ struct MiniMonth: View {
         let isToday = Calendar.current.isDateInToday(day)
         let isPicked = highlightDays == 1 && isHighlighted(day)
         let inMonth = Calendar.current.isDate(day, equalTo: month, toGranularity: .month)
+        let isWeekend = Weekend.contains(day)
+        let isInBand = highlightDays > 1 && isHighlighted(day)
         return Button { onSelect(day) } label: {
             VStack(spacing: Space.xxs) {
                 Text(day.formatted(.dateTime.day()))
                     .font(.caption.weight(isToday || isPicked ? .semibold : .regular))
-                    .foregroundStyle(isPicked ? ThemeColor.onAccent : isToday ? ThemeColor.accent : ThemeColor.text)
+                    .foregroundStyle(isPicked ? ThemeColor.onAccent : isToday ? ThemeColor.accent : isWeekend ? ThemeColor.dim : ThemeColor.text)
                     .frame(width: 24, height: 24)
                     .background(ThemeColor.accent.opacity(isPicked ? 1 : 0), in: Circle())
                 HStack(spacing: Space.xxs) {
@@ -73,8 +76,9 @@ struct MiniMonth: View {
             }
             .padding(.vertical, Space.xxs)
             .frame(maxWidth: .infinity)
-            .background(ThemeColor.line.opacity(highlightDays > 1 && isHighlighted(day) ? 0.8 : 0))
             .opacity(inMonth ? 1 : 0.4)
+            .background(Weekend.fill.opacity(isWeekend && !isInBand ? 1 : 0))
+            .background(ThemeColor.line.opacity(isInBand ? 0.8 : 0))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
