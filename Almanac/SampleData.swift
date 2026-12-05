@@ -34,6 +34,17 @@ enum SampleData {
                      notes: "Join with Google Meet: https://meet.google.com/abc-defg-hij",
                      start: at(1, 14), end: at(1, 15), colorId: "5"),
         ]
+        // Repeating series for the Repeating Events screen, from a month back to three ahead.
+        func series(_ id: String, _ title: String, every days: Int, from first: Int, hour: Int, colorId: String) -> [CalEvent] {
+            stride(from: first, through: 90, by: days).map { offset in
+                CalEvent(id: "\(id)|\(offset)", calendarId: "personal", title: title, start: at(offset, hour),
+                         end: at(offset, hour + 1), colorId: colorId, recurringEventId: id)
+            }
+        }
+        cache.events += series("piano", "Piano lesson", every: 7, from: -27, hour: 17, colorId: "7")
+            + series("club", "Book club", every: 14, from: -24, hour: 19, colorId: "3")
+            + series("climb", "Tentative: Climbing with Sam", every: 7, from: -20, hour: 18, colorId: "3")
+            + series("checkin", "Monthly check-in", every: 28, from: -14, hour: 10, colorId: "5")
         cache.forecast = (0..<7).map { offset in
             let symbols = ["sun.max", "cloud.sun", "cloud.rain", "cloud", "sun.max", "cloud.drizzle", "snowflake"]
             return DayForecast(date: day(offset), symbol: symbols[offset], high: Double(55 - offset * 2),

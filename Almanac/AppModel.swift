@@ -226,6 +226,37 @@ final class AppModel {
         }
     }
 
+    /// Removes a series' dates from now until `until` (exclusive); it carries on by itself after that.
+    func pause(_ series: RepeatingSeries, until: Date) async {
+        let skipped = series.upcoming().filter { $0.start < until }
+        await remove(skipped, futureEvents: false, title: series.title)
+    }
+
+    /// Removes the series' next date and every one after it; the dates already past stay.
+    func end(_ series: RepeatingSeries) async {
+        guard let next = series.next else { return }
+        await remove([next], futureEvents: true, title: series.title)
+    }
+
+    private func remove(_ occurrences: [CalEvent], futureEvents: Bool, title: String) async {
+        if isSample {
+            // Sample data has no calendar behind it: drop the dates from the cache only.
+            let ids = Set(occurrences.map(\.id))
+            let seriesIds = Set(occurrences.compactMap(\.recurringEventId))
+            let from = occurrences.map(\.start).min() ?? .distantFuture
+            cache.events.removeAll { ids.contains($0.id) || (futureEvents && seriesIds.contains($0.recurringEventId ?? "") && $0.start >= from) }
+            return
+        }
+        do {
+            for occurrence in occurrences {
+                try source.delete(occurrence, futureEvents: futureEvents)
+            }
+        } catch {
+            banner = "Couldn't change “\(title)”: \(error.localizedDescription)"
+        }
+        await sync()
+    }
+
     func setCategory(_ categoryId: String, for event: CalEvent) {
         cache.overrides[event.recurringEventId ?? event.id] = categoryId
         saveColoring()
@@ -244,6 +275,10 @@ final class AppModel {
 
     func categoryHex(_ category: EventCategory) -> String {
         cache.eventColors[category.colorId] ?? ColorEngine.googlePalette[category.colorId] ?? "#888888"
+    }
+
+    var repeatingSeries: [RepeatingSeries] {
+        Series.all(in: visibleEvents)
     }
 
     var visibleEvents: [CalEvent] {

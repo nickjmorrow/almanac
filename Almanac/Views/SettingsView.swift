@@ -23,6 +23,7 @@ struct SettingsView: View {
                 Group {
                     accessSection
                     calendarsSection
+                    repeatingSection
                     categoriesSection
                     claudeSection
                     weatherSection
@@ -96,6 +97,18 @@ struct SettingsView: View {
             }
         } footer: {
             Text("Hidden calendars aren't shown or auto-colored.")
+        }
+    }
+
+    private var repeatingSection: some View {
+        Section {
+            NavigationLink {
+                RepeatingEventsView(model: model)
+            } label: {
+                LabeledContent("Repeating Events", value: "\(model.repeatingSeries.count)")
+            }
+        } footer: {
+            Text("Pause or end one repeating event at a time.")
         }
     }
 
