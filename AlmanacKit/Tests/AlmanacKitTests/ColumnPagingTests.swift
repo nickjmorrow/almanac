@@ -44,4 +44,33 @@ struct ColumnPagingTests {
         let rest = ColumnPaging.restingOffset(start: 300, predicted: 2000, columnWidth: 300, columnsPerPage: 1, columnCount: 30)
         #expect(rest == 600)
     }
+
+    /// Week to Day on iPhone, as logged: after the switch to 362-point columns, Tuesday's column still reported its
+    /// seven-column frame (52 points wide, 52 points past the edge), which read as "Tuesday leads". Only Sunday's
+    /// frame at the new width may move the header.
+    @Test func framesLeftFromTheOldWidthDoNotMoveTheHeader() {
+        let dayWidth = 362.0, weekWidth = 51.7
+        let tuesday = 56, sunday = 54
+        #expect(ColumnPaging.position(columnIndex: tuesday, minX: -51.6, frameWidth: weekWidth, columnWidth: dayWidth) == nil)
+        let position = ColumnPaging.position(columnIndex: sunday, minX: 0, frameWidth: dayWidth, columnWidth: dayWidth)
+        #expect(position == 54)
+        #expect(ColumnPaging.visibleRange(position: position ?? 0, visibleCount: 1, total: 70) == 54..<56)
+    }
+
+    @Test func aColumnPartlyScrolledOffStillLeadsTheStrip() {
+        let position = ColumnPaging.position(columnIndex: 10, minX: -20, frameWidth: 50, columnWidth: 50)
+        #expect(position == 10.4)
+        #expect(ColumnPaging.visibleRange(position: position ?? 0, visibleCount: 7, total: 70) == 10..<18)
+    }
+
+    @Test func onlyTheColumnAtTheLeadingEdgeCounts() {
+        #expect(ColumnPaging.position(columnIndex: 11, minX: 30, frameWidth: 50, columnWidth: 50) == nil)
+        #expect(ColumnPaging.position(columnIndex: 9, minX: -50, frameWidth: 50, columnWidth: 50) == nil)
+    }
+
+    @Test func theStripStaysInsideTheDays() {
+        #expect(ColumnPaging.visibleRange(position: -3, visibleCount: 7, total: 70) == 0..<8)
+        #expect(ColumnPaging.visibleRange(position: 69.5, visibleCount: 7, total: 70) == 69..<70)
+        #expect(ColumnPaging.visibleRange(position: 5, visibleCount: 7, total: 0).isEmpty)
+    }
 }

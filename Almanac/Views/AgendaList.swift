@@ -93,7 +93,7 @@ private struct AgendaDaySection: View {
                 .lineLimit(1)
             Spacer(minLength: 4)
             if let forecast = model.forecast(on: section.day) {
-                Chip("\(Int(forecast.high.rounded()))°/\(Int(forecast.low.rounded()))°", systemImage: forecast.symbol)
+                Chip("\(Int(forecast.high.rounded()))°/\(Int(forecast.low.rounded()))°", systemImage: forecast.colorSymbol).multicolorSymbol()
             }
             Image(systemName: MoonPhase.on(section.day).symbol)
                 .font(.caption2)
@@ -114,7 +114,6 @@ private struct AgendaDaySection: View {
     /// A card with the event's color as its leading edge.
     private func row(_ event: CalEvent) -> some View {
         let link = event.conference
-        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
         return HStack(alignment: .center, spacing: Space.s) {
             rowButton(event, link: link)
             // Only today's calls that haven't ended, so the list isn't a column of buttons.
@@ -122,15 +121,8 @@ private struct AgendaDaySection: View {
                 JoinButton(link: link, style: .pill)
             }
         }
-        .padding(.leading, Space.m + Self.edgeWidth)
-        .padding(.trailing, Space.m)
-        .padding(.vertical, Space.s)
-        .background(ThemeColor.card, in: shape)
-        .overlay(alignment: .leading) { model.color(for: event).frame(width: Self.edgeWidth) }
-        .clipShape(shape)
+        .cardSurface(.compact, edge: model.color(for: event))
     }
-
-    private static let edgeWidth: CGFloat = 3
 
     private func rowButton(_ event: CalEvent, link: ConferenceLink?) -> some View {
         Button { onSelectEvent(event) } label: {

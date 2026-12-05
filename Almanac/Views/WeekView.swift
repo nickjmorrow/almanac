@@ -62,12 +62,13 @@ struct WeekView: View {
                                     ForEach(Array(days.enumerated()), id: \.element) { index, day in
                                         DayColumn(model: model, day: day, onSelectEvent: onSelectEvent, onCreate: onCreate)
                                             .frame(width: width, height: Self.hourHeight * 24)
-                                            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.gridSpace)).minX }) { minX in
+                                            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.gridSpace)) }) { frame in
                                                 // The column straddling the left edge says where the grid really is.
                                                 // The scroll view's own contentOffset drifts from what's drawn after
                                                 // long programmatic jumps, which put the header on the wrong days.
-                                                if minX <= 0, minX > -width {
-                                                    scroll.x = CGFloat(index) * width - minX
+                                                if let position = ColumnPaging.position(columnIndex: index, minX: frame.minX,
+                                                                                        frameWidth: frame.width, columnWidth: width) {
+                                                    scroll.column = position
                                                 }
                                             }
                                     }
@@ -193,10 +194,11 @@ private final class DragStart: @unchecked Sendable {
 }
 #endif
 
-/// The grid's sideways offset, kept apart so only the strips that follow it redraw while scrolling.
+/// The grid's sideways position in columns (see `ColumnPaging.position`), kept apart so only the strips that follow
+/// it redraw while scrolling.
 @MainActor @Observable
 final class ScrollOffset {
-    var x: CGFloat = 0
+    var column: Double = 0
 }
 
 /// Header-style cells that move with the grid's sideways scroll; only the visible ones are built.
@@ -208,22 +210,16 @@ private struct DayStrip<Cell: View>: View {
     @ViewBuilder let cell: (Date) -> Cell
 
     var body: some View {
-        let range = DayStrip.visibleRange(scroll.x, columnWidth: columnWidth, visibleCount: visibleCount, total: days.count)
+        let range = ColumnPaging.visibleRange(position: scroll.column, visibleCount: visibleCount, total: days.count)
         ZStack(alignment: .topLeading) {
             ForEach(range, id: \.self) { index in
                 cell(days[index])
                     .frame(width: columnWidth)
-                    .offset(x: CGFloat(index) * columnWidth - scroll.x)
+                    .offset(x: (CGFloat(index) - scroll.column) * columnWidth)
             }
         }
         .frame(width: columnWidth * CGFloat(visibleCount), alignment: .topLeading)
         .clipped()
-    }
-
-    static func visibleRange(_ x: CGFloat, columnWidth: CGFloat, visibleCount: Int, total: Int) -> Range<Int> {
-        guard columnWidth > 0, total > 0 else { return 0..<0 }
-        let first = min(max(Int(floor(x / columnWidth)), 0), total - 1)
-        return first..<min(first + visibleCount + 1, total)
     }
 }
 
@@ -442,8 +438,8 @@ private struct DraftBlock: View {
 private struct NowLine: View {
     var body: some View {
         HStack(spacing: 0) {
-            Circle().fill(ThemeColor.accent).frame(width: 6, height: 6)
-            ThemeColor.accent.view.frame(height: 1.5)
+            Circle().fill(ThemeExtra.accentFill).frame(width: 6, height: 6)
+            ThemeExtra.accentFill.view.frame(height: 1.5)
         }
     }
 }
@@ -460,7 +456,7 @@ private struct AllDayRow: View {
     private static let maxShown = 2
 
     var body: some View {
-        let range = DayStrip<EmptyView>.visibleRange(scroll.x, columnWidth: columnWidth, visibleCount: visibleCount, total: days.count)
+        let range = ColumnPaging.visibleRange(position: scroll.column, visibleCount: visibleCount, total: days.count)
         if range.contains(where: { !DayLayout.allDay(model.visibleEvents, on: days[$0]).isEmpty }) {
             HStack(alignment: .top, spacing: 0) {
                 Color.clear.frame(width: gutterWidth, height: 1)

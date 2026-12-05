@@ -37,7 +37,7 @@ struct DaySheet: View {
 
     private func weather(_ forecast: DayForecast) -> some View {
         HStack(spacing: Space.l) {
-            Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor).font(.title)
+            Image(systemName: forecast.colorSymbol).symbolRenderingMode(.multicolor).font(.title)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("\(Int(forecast.high.rounded()))° / \(Int(forecast.low.rounded()))°")
                     .textRole(.headline).foregroundStyle(ThemeColor.text)

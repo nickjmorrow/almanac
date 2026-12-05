@@ -160,7 +160,7 @@ private struct MonthCell: View {
     private var dateRow: some View {
         HStack(spacing: Space.xs) {
             if let forecast = model.forecast(on: day) {
-                Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor).font(.caption2)
+                Image(systemName: forecast.colorSymbol).symbolRenderingMode(.multicolor).font(.caption2)
                 Text("\(Int(forecast.high.rounded()))°/\(Int(forecast.low.rounded()))°")
                     .font(.caption2).foregroundStyle(ThemeColor.dim)
             }
@@ -175,9 +175,9 @@ private struct MonthCell: View {
     private var dateNumber: some View {
         Text(day.formatted(.dateTime.day()))
             .titleFace(size: 13, relativeTo: .footnote, bold: isToday)
-            .foregroundStyle(isToday ? ThemeColor.onAccent : isWeekend ? ThemeColor.dim : ThemeColor.text)
+            .foregroundStyle(isToday ? AnyShapeStyle(TodayInk()) : AnyShapeStyle(isWeekend ? ThemeColor.dim : ThemeColor.text))
             .frame(width: 22, height: 22)
-            .background(ThemeColor.accent.opacity(isToday ? 1 : 0), in: Circle())
+            .background(ThemeExtra.accentFill.opacity(isToday ? 1 : 0), in: Circle())
     }
 
     private func line(_ event: CalEvent) -> some View {

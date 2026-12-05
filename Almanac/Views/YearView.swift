@@ -135,9 +135,9 @@ private struct YearMonth: View {
             .fontWeight(isToday ? .semibold : .regular)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .foregroundStyle(isToday ? ThemeColor.onAccent : isWeekend ? ThemeColor.dim : ThemeColor.text)
+            .foregroundStyle(isToday ? AnyShapeStyle(TodayInk()) : AnyShapeStyle(isWeekend ? ThemeColor.dim : ThemeColor.text))
             .frame(width: Self.todayDisc, height: Self.todayDisc)
-            .background(ThemeColor.accent.opacity(isToday ? 1 : 0), in: Circle())
+            .background(ThemeExtra.accentFill.opacity(isToday ? 1 : 0), in: Circle())
             .frame(maxWidth: .infinity, minHeight: Self.rowHeight)
             .overlay(alignment: .bottom) {
                 Circle().fill(ThemeColor.accent)

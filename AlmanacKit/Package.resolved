@@ -1,13 +1,13 @@
 {
-  "originHash" : "e1a34ec5c62b917578d91f076d6eb3855e32f447d33c9f8ee73a2d8dbde7b5d3",
+  "originHash" : "38cd8e08ceebad8b04b64e24c3bdb4c580fc831e5f6c44472d235ea15a229203",
   "pins" : [
     {
       "identity" : "shared-ui",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/nickjmorrow/shared-ui",
       "state" : {
-        "revision" : "a41477b884837e6ea30af6237170e677faa4177f",
-        "version" : "0.5.3"
+        "revision" : "ae7e1861c77440e0321272e1df9ae311918453ae",
+        "version" : "0.5.4"
       }
     }
   ],

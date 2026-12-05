@@ -15,7 +15,7 @@ settings:
 packages:
   AlmanacKit:
     path: AlmanacKit
-  SharedUI: { url: https://github.com/nickjmorrow/shared-ui, from: 0.5.3 }
+  SharedUI: { url: https://github.com/nickjmorrow/shared-ui, from: 0.5.4 }
 targets:
   Almanac:
     type: application

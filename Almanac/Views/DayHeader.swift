@@ -81,9 +81,9 @@ struct DayHeader: View {
     private func date(disc: CGFloat, size: CGFloat) -> some View {
         Text(day.formatted(.dateTime.day()))
             .titleFace(size: size, relativeTo: .title3, bold: isToday)
-            .foregroundStyle(isToday ? ThemeColor.onAccent : ThemeColor.text)
+            .foregroundStyle(isToday ? AnyShapeStyle(TodayInk()) : AnyShapeStyle(ThemeColor.text))
             .frame(width: disc, height: disc)
-            .background(ThemeColor.accent.opacity(isToday ? 1 : 0), in: Circle())
+            .background(ThemeExtra.accentFill.opacity(isToday ? 1 : 0), in: Circle())
     }
 
     @ViewBuilder private var forecastRow: some View {
@@ -91,7 +91,7 @@ struct DayHeader: View {
             // A portrait iPhone's week columns only have room for the high.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Space.xs) {
-                    Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor)
+                    Image(systemName: forecast.colorSymbol).symbolRenderingMode(.multicolor)
                     Text("\(Int(forecast.high.rounded()))°")
                         .foregroundStyle(ThemeColor.text)
                     + Text("/\(Int(forecast.low.rounded()))°")
@@ -111,7 +111,7 @@ struct DayHeader: View {
     @ViewBuilder private var forecastHigh: some View {
         if let forecast = model.forecast(on: day) {
             HStack(spacing: Space.xs) {
-                Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor)
+                Image(systemName: forecast.colorSymbol).symbolRenderingMode(.multicolor)
                 Text("\(Int(forecast.high.rounded()))°").foregroundStyle(ThemeColor.text)
             }
             .font(.caption2)

@@ -22,4 +22,21 @@ public enum ColumnPaging {
         let lastOffset = max(columnWidth * Double(columnCount) - page, 0)
         return min(max(base + (startPage + turn) * page, 0), lastOffset)
     }
+
+    /// Where the grid is scrolled to, in columns from the first, from one column's frame: that column's index plus how
+    /// far past the leading edge it has moved. Nil unless the column straddles the leading edge and was laid out at
+    /// the current `columnWidth`. When Week turns into Day, columns still report frames from the seven-column layout
+    /// after the width has changed; taking those put Tuesday's header over Sunday's grid.
+    public static func position(columnIndex: Int, minX: Double, frameWidth: Double, columnWidth: Double) -> Double? {
+        let widthTolerance = 0.5
+        guard columnWidth > 0, abs(frameWidth - columnWidth) < widthTolerance, minX <= 0, minX > -columnWidth else { return nil }
+        return Double(columnIndex) - minX / columnWidth
+    }
+
+    /// The columns a header strip draws at `position`: the one at the leading edge through one past the last visible.
+    public static func visibleRange(position: Double, visibleCount: Int, total: Int) -> Range<Int> {
+        guard total > 0 else { return 0..<0 }
+        let first = min(max(Int(position.rounded(.down)), 0), total - 1)
+        return first..<min(first + visibleCount + 1, total)
+    }
 }
