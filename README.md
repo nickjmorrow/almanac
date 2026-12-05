@@ -65,7 +65,7 @@ open Almanac.xcodeproj
 
 Run the `Almanac` scheme on a Mac or iPhone and allow full calendar access. Calendars outside the Google account start hidden (Settings → Calendars).
 
-To try it without a calendar account, launch with the `-sample` argument (Edit Scheme → Run → Arguments) to see fictional data.
+To try it without a calendar account, launch with the `-sample` argument (Edit Scheme → Run → Arguments) to see fictional data. A sample launch never writes to a calendar; [docs/sample-data-check.md](docs/sample-data-check.md) says how to confirm none of its events is in a real one.
 
 From the command line:
 

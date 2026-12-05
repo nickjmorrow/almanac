@@ -1,0 +1,10 @@
+#!/bin/zsh
+# Prints every event title in the -sample data, one per line, read from Almanac/SampleData.swift.
+# Used by docs/sample-data-check.md to search a real calendar for them.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source=Almanac/SampleData.swift
+{
+    grep -oE 'title: "[^"]+"' "$source" | sed -E 's/title: "(.*)"/\1/'
+    grep -oE 'series\("[^"]+", "[^"]+"' "$source" | sed -E 's/series\("[^"]+", "(.*)"/\1/'
+} | sort -u
