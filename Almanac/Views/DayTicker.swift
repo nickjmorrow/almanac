@@ -10,8 +10,15 @@ struct DayTicker: View {
 
     private static let pullThreshold: CGFloat = 20
 
-    @State private var weeks = MonthView.shownWeeks()
+    @State private var weeks: [Date]
     @State private var shownWeek: Date?
+
+    init(model: AppModel, firstDay: Binding<Date>, isExpanded: Binding<Bool>) {
+        self.model = model
+        _firstDay = firstDay
+        _isExpanded = isExpanded
+        _weeks = State(initialValue: MonthView.shownWeeks(model.shownDays))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,6 +57,7 @@ struct DayTicker: View {
             }
         })
         .onAppear { shownWeek = weekOf(firstDay) }
+        .onChange(of: model.shown) { _, _ in weeks = MonthView.shownWeeks(model.shownDays) }
         .onChange(of: firstDay) { _, day in
             let week = weekOf(day)
             if week != shownWeek { withAnimation(Motion.standard) { shownWeek = week } }

@@ -11,7 +11,14 @@ struct MonthView: View {
 
     private static let visibleWeeks = 5
 
-    @State private var weeks = MonthView.shownWeeks()
+    init(model: AppModel, firstDay: Binding<Date>, onOpenDay: @escaping (Date) -> Void) {
+        self.model = model
+        _firstDay = firstDay
+        self.onOpenDay = onOpenDay
+        _weeks = State(initialValue: Self.shownWeeks(model.shownDays))
+    }
+
+    @State private var weeks: [Date]
     /// The top week, kept by the scroll view itself.
     @State private var topWeek: Date?
 
@@ -30,20 +37,31 @@ struct MonthView: View {
             }
             GeometryReader { geometry in
                 let height = max(geometry.size.height / CGFloat(Self.visibleWeeks), 1)
-                ScrollView(.vertical) {
-                    LazyVStack(spacing: 0) {
-                        ForEach(weeks, id: \.self) { week in
-                            WeekRow(model: model, weekStart: week, focusMonth: focusMonth, height: height, onOpenDay: onOpenDay)
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) {
+                        LazyVStack(spacing: 0) {
+                            ForEach(weeks, id: \.self) { week in
+                                WeekRow(model: model, weekStart: week, focusMonth: focusMonth, height: height, onOpenDay: onOpenDay)
+                            }
                         }
+                        .scrollTargetLayout()
                     }
-                    .scrollTargetLayout()
+                    .scrollIndicators(.hidden)
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollPosition(id: $topWeek, anchor: .top)
+                    #if os(macOS)
+                    // On the Mac the scroll view can ignore the position it is given while it first lays out (opening
+                    // March from the year view left the grid on the first week), so scroll there once that is done.
+                    .task {
+                        await Task.yield()
+                        if let target = shownWeek(firstDay) { proxy.scrollTo(target, anchor: .top) }
+                    }
+                    #endif
                 }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.viewAligned)
-                .scrollPosition(id: $topWeek, anchor: .top)
             }
         }
         .onAppear { topWeek = shownWeek(firstDay) }
+        .onChange(of: model.shown) { _, _ in weeks = Self.shownWeeks(model.shownDays) }
         .onChange(of: topWeek) { _, week in
             if let week, week != firstDay { firstDay = week }
         }
@@ -73,8 +91,7 @@ struct MonthView: View {
         return calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
     }
 
-    static func shownWeeks() -> [Date] {
-        let days = AppModel.shownDays()
+    static func shownWeeks(_ days: [Date]) -> [Date] {
         guard let first = days.first, let last = days.last else { return [] }
         var weeks: [Date] = []
         var week = weekStart(of: first)

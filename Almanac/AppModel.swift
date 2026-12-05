@@ -20,6 +20,8 @@ final class AppModel {
     private(set) var hasCalendarAccess = false
     private(set) var accessDenied = false
     let isSample: Bool
+    /// The days the views scroll through: 60 back and 400 ahead, widened to any year the year view opens.
+    private(set) var shown = ShownRange(around: .now, pastDays: AppModel.pastDays, futureDays: AppModel.futureDays)
 
     private let source = EventKitSource()
     private var storeObserver: NSObjectProtocol?
@@ -28,8 +30,8 @@ final class AppModel {
     /// The synced window, which is also how far the calendar scrolls.
     private static let pastDays = 60
     private static let futureDays = 400
-    private static let pastWindow = TimeInterval(pastDays) * 86_400
-    private static let futureWindow = TimeInterval(futureDays) * 86_400
+    /// A -sample launch never writes to a real calendar, whatever ids its made-up events carry.
+    private static let sampleBanner = "Sample data: nothing is saved to your calendars."
     private static let weatherMaxAge: TimeInterval = 3_600
     private static let refreshWait: TimeInterval = 4
     /// Long enough to read as "it did something" even when nothing changed.
@@ -121,7 +123,8 @@ final class AppModel {
     private func readCalendars() {
         let now = Date.now
         cache.updateCalendars(source.calendars())
-        cache.events = source.events(from: now - Self.pastWindow, to: now + Self.futureWindow)
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: shown.last) ?? shown.last
+        cache.events = source.events(from: shown.first, to: end)
         cache.lastSync = now
         cache.lastError = nil
     }
@@ -184,6 +187,7 @@ final class AppModel {
     // MARK: Editing
 
     func add(_ parsed: ParsedEvent) async {
+        guard !isSample else { banner = Self.sampleBanner; return }
         guard let calendar = calendarFor(hint: parsed.calendarHint) else {
             banner = "No calendar to add to. Allow calendar access in Settings."
             return
@@ -209,6 +213,7 @@ final class AppModel {
     }
 
     func update(_ event: CalEvent, with edit: EventEdit, futureEvents: Bool) async {
+        guard !isSample else { banner = Self.sampleBanner; return }
         do {
             try source.update(event, with: edit, futureEvents: futureEvents)
             await sync()
@@ -218,6 +223,7 @@ final class AppModel {
     }
 
     func delete(_ event: CalEvent, futureEvents: Bool) async {
+        guard !isSample else { await remove([event], futureEvents: futureEvents, title: event.title); return }
         do {
             try source.delete(event, futureEvents: futureEvents)
             await sync()
@@ -292,10 +298,13 @@ final class AppModel {
     }
 
     /// Every day the views scroll through, at midnight.
-    static func shownDays(now: Date = .now) -> [Date] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: now)
-        return (-pastDays...futureDays).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+    var shownDays: [Date] { shown.days() }
+
+    /// The year view calls this for the year it shows, so each of its months has its events and can be opened.
+    func show(yearOf date: Date) {
+        guard shown.include(yearOf: date), !isSample, hasCalendarAccess else { return }
+        readCalendars()
+        save()
     }
 
     func forecast(on day: Date) -> DayForecast? {

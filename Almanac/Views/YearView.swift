@@ -2,22 +2,20 @@ import AlmanacKit
 import SharedUI
 import SwiftUI
 
-/// Twelve small months with a mark under each day that has events; picking a month opens it.
+/// Twelve small months with a mark under each day that has events; picking a month opens it. Showing a year
+/// widens the range the app reads to take it all in.
 struct YearView: View {
     let model: AppModel
     /// Any date in the year to show.
     let year: Date
     /// The Mac has no title bar naming the year, so the view names it itself.
     var showsYear = false
-    /// The days the other views scroll through; months outside them can't be opened.
-    let range: ClosedRange<Date>
     let onOpenMonth: (Date) -> Void
 
     /// Wide enough for four months in a row; narrower screens get three.
     private static let wideWidth: CGFloat = 560
     /// Keeps the last row clear of the iPhone's floating add button.
     private static let addButtonClearance: CGFloat = 72
-    private static let outOfRangeOpacity = 0.35
 
     var body: some View {
         let months = Self.months(inYearOf: year)
@@ -33,18 +31,10 @@ struct YearView: View {
                             .foregroundStyle(ThemeColor.accent)
                             .accessibilityAddTraits(.isHeader)
                     }
-                    if months.contains(where: { !isInRange($0) }) {
-                        Label(rangeNote, systemImage: "info.circle")
-                            .textRole(.footnote)
-                            .foregroundStyle(ThemeColor.dim)
-                    }
                     LazyVGrid(columns: columns, spacing: Space.xl) {
                         ForEach(months, id: \.self) { month in
-                            let canOpen = isInRange(month)
                             Button { onOpenMonth(month) } label: { YearMonth(month: month, busy: busy) }
                                 .buttonStyle(.pressable)
-                                .opacity(canOpen ? 1 : Self.outOfRangeOpacity)
-                                .disabled(!canOpen)
                         }
                     }
                 }
@@ -54,24 +44,15 @@ struct YearView: View {
                 #endif
             }
         }
+        // Reads the whole year from the calendar, so every month here has its marks and opens.
+        .onAppear { model.show(yearOf: year) }
+        .onChange(of: year) { _, year in model.show(yearOf: year) }
     }
 
     static func months(inYearOf date: Date) -> [Date] {
         let calendar = Calendar.current
         let year = calendar.component(.year, from: date)
         return (1...12).compactMap { calendar.date(from: DateComponents(year: year, month: $0, day: 1)) }
-    }
-
-    /// Why some months are dimmed: Almanac only loads a window of days around today.
-    private var rangeNote: String {
-        let style = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
-        return "Almanac loads \(range.lowerBound.formatted(style)) to \(range.upperBound.formatted(style)); "
-            + "months outside that are dimmed and can't be opened."
-    }
-
-    private func isInRange(_ month: Date) -> Bool {
-        guard let end = Calendar.current.date(byAdding: .month, value: 1, to: month) else { return false }
-        return month <= range.upperBound && end > range.lowerBound
     }
 
     private func busyDays(_ months: [Date]) -> Set<Date> {

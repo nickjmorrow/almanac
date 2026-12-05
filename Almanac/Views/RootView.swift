@@ -90,8 +90,7 @@ struct RootView: View {
         if model.hasCalendarAccess || model.isSample {
             switch shownMode {
             case .year:
-                YearView(model: model, year: firstDay, showsYear: !hasTitle, range: shownRange,
-                         onOpenMonth: openMonth)
+                YearView(model: model, year: firstDay, showsYear: !hasTitle, onOpenMonth: openMonth)
                     .dynamicTypeSize(...DynamicTypeSize.gridLimit)
                     .onSidewaysSwipe(step)
             case .month:
@@ -228,10 +227,8 @@ struct RootView: View {
         let calendar = Calendar.current
         switch shownMode {
         case .year:
-            // Only years with synced days in them: the other views can't scroll further.
-            guard let year = calendar.date(byAdding: .year, value: direction, to: firstDay),
-                  let days = calendar.dateInterval(of: .year, for: year),
-                  days.start <= shownRange.upperBound, days.end > shownRange.lowerBound else { return }
+            // Any year: the year view reads the one it shows from the calendar.
+            guard let year = calendar.date(byAdding: .year, value: direction, to: firstDay) else { return }
             firstDay = year
         case .month:
             let focus = MonthView.focusDate(top: firstDay)
@@ -248,11 +245,6 @@ struct RootView: View {
 
     private func stepDay(_ direction: Int) {
         firstDay = Calendar.current.date(byAdding: .day, value: direction, to: firstDay) ?? firstDay
-    }
-
-    private var shownRange: ClosedRange<Date> {
-        let days = AppModel.shownDays()
-        return (days.first ?? .now)...(days.last ?? .now)
     }
 
     private func goToToday() {

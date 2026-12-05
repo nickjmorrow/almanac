@@ -22,7 +22,7 @@ struct WeekView: View {
     private static let gutterCount: CGFloat = 1
     #endif
 
-    @State private var days = AppModel.shownDays()
+    @State private var days: [Date]
     @State private var scroll = ScrollOffset()
     /// The leftmost day, kept by the scroll view itself.
     @State private var leadingDay: Date?
@@ -33,6 +33,17 @@ struct WeekView: View {
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
+
+    init(model: AppModel, firstDay: Binding<Date>, dayCount: Int, onSelectEvent: @escaping (CalEvent) -> Void,
+         onSelectDay: @escaping (Date) -> Void, onCreate: @escaping (DateInterval) -> Void) {
+        self.model = model
+        _firstDay = firstDay
+        self.dayCount = dayCount
+        self.onSelectEvent = onSelectEvent
+        self.onSelectDay = onSelectDay
+        self.onCreate = onCreate
+        _days = State(initialValue: model.shownDays)
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -107,6 +118,7 @@ struct WeekView: View {
             leadingDay = shownDay(firstDay)
         }
         .onChange(of: dayCount) { _, _ in alignToWeek() }
+        .onChange(of: model.shown) { _, _ in days = model.shownDays }
         .onChange(of: leadingDay) { _, day in
             if let day, day != firstDay { firstDay = day }
         }

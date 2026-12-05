@@ -37,7 +37,7 @@ struct AgendaList: View {
     }
 
     private var sections: [AgendaDay] {
-        let all = AppModel.shownDays()
+        let all = model.shownDays
         guard let first = all.first, let last = all.last else { return [] }
         return Agenda.days(events: model.visibleEvents, from: first, through: last, including: .now)
     }
