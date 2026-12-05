@@ -16,12 +16,12 @@ public extension Color {
     }
 }
 
-/// Saturday and Sunday in the calendar grids: a cool blue wash behind their columns and dimmer day numbers, so the
+/// Saturday and Sunday in the calendar grids: the theme's band behind their columns and dimmer day numbers, so the
 /// shape of the week reads at a glance.
 public enum Weekend {
-    /// The fill behind a weekend column: the theme's info blue at its callout strength. SharedUI 0.5.4's
-    /// `ThemeOverlay.band` is neutral (the line role), so Almanac keeps its own tint until the package has a tinted one.
-    public static var fill: some View { ThemeColor.info.soft().view }
+    /// The fill behind a weekend column: the theme's band (a gold wash in the Almanac theme). Accent-colored text on
+    /// it is just under 4.5:1 in light, so keep accent text over a weekend to title sizes.
+    public static var fill: some View { Rectangle().fill(ThemeOverlay.band) }
 
     public static func contains(_ day: Date, calendar: Calendar = .current) -> Bool {
         calendar.isDateInWeekend(day)
