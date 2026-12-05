@@ -1,6 +1,6 @@
 #!/bin/sh
 # Everything a change must pass before it's done: format, lint, the AlmanacKit tests and the app build. CI runs this same script.
-# Usage: scripts/check          (tests, then an iOS Simulator build of the app and widget)
+# Usage: scripts/check          (tests, then unsigned iOS Simulator and Mac builds of the app and widget)
 #        scripts/check --fast   (format, lint and the shared UI rules)
 set -eu
 cd "$(dirname "$0")/.."
@@ -25,6 +25,11 @@ step "Build app and widget (iOS Simulator, unsigned)"
 xcodegen generate --quiet
 xcodebuild -project Almanac.xcodeproj -scheme Almanac -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/check \
+  CODE_SIGNING_ALLOWED=NO -quiet build
+
+step "Build app and widget (Mac, unsigned)"
+xcodebuild -project Almanac.xcodeproj -scheme Almanac -configuration Debug \
+  -destination 'generic/platform=macOS' -derivedDataPath build/check \
   CODE_SIGNING_ALLOWED=NO -quiet build
 
 printf '\nAll checks passed.\n'

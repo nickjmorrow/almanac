@@ -150,6 +150,8 @@ struct NextWidget: Widget {
 
 @main
 struct AlmanacWidgets: WidgetBundle {
+    init() { SharedTheme.appDefault = .almanac }
+
     var body: some Widget {
         NextWidget()
         TodayWidget()

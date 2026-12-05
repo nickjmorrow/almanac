@@ -13,6 +13,8 @@ struct AlmanacApp: App {
     private static let syncTaskID = "com.nicholai.almanac.sync"
     private static let macSyncInterval: Duration = .seconds(15 * 60)
 
+    init() { SharedTheme.appDefault = .almanac }
+
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
