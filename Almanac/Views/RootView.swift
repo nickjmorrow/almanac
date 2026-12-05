@@ -7,6 +7,16 @@ enum CalendarMode: String, CaseIterable, Identifiable {
     var id: Self { self }
 
     var label: String { rawValue.capitalized }
+
+    /// List keeps a selected day, like Day.
+    var span: ViewSpan {
+        switch self {
+        case .list, .day: .day
+        case .week: .week
+        case .month: .month
+        case .year: .year
+        }
+    }
 }
 
 struct RootView: View {
@@ -19,6 +29,8 @@ struct RootView: View {
     @State private var isTickerExpanded = false
     /// The view the title was clicked in; a month picked from the year lands back in it.
     @State private var yearReturnMode: CalendarMode?
+    /// Where that view was, so clicking the title again goes back to it unchanged.
+    @State private var yearReturnDay: Date?
     @State private var selectedEvent: CalEvent?
     @State private var selectedDay: DaySelection?
     @State private var draggedSlot: SlotSelection?
@@ -149,13 +161,7 @@ struct RootView: View {
     }
 
     /// The month the title names: for a week, the one most of its days fall in.
-    private var title: Date {
-        switch shownMode {
-        case .month: MonthView.focusDate(top: firstDay)
-        case .week: Calendar.current.date(byAdding: .day, value: 3, to: firstDay) ?? firstDay
-        case .day, .list, .year: firstDay
-        }
-    }
+    private var title: Date { ViewDates.focus(of: firstDay, in: shownMode.span) }
 
     /// How many days the mini month shades as the current view.
     private var highlightDays: Int {
@@ -171,14 +177,10 @@ struct RootView: View {
         let old = shownMode
         guard new != old else { return }
         yearReturnMode = nil
-        if new == .month {
-            firstDay = MonthView.top(forMonthOf: firstDay)
-        } else if old == .month {
-            let focus = MonthView.focusDate(top: firstDay)
-            let today = Calendar.current.startOfDay(for: .now)
-            firstDay = Calendar.current.isDate(today, equalTo: focus, toGranularity: .month)
-                ? today
-                : Calendar.current.dateInterval(of: .month, for: focus)?.start ?? focus
+        yearReturnDay = nil
+        if new.span != old.span {
+            firstDay = ViewDates.switching(from: old.span, to: new.span, firstDay: firstDay,
+                                           today: Calendar.current.startOfDay(for: .now))
         }
         withAnimation(Motion.standard) { mode = new }
     }
@@ -202,13 +204,24 @@ struct RootView: View {
     }
 
     /// The title: opens the year, or from the year goes back to the view it was opened from.
+    /// Coming back without picking a month, in the same year, shows exactly what was there before.
     private func toggleYear() {
         if shownMode == .year {
-            switchTo(yearReturnMode ?? .month)
+            let target = yearReturnMode ?? .month
+            if let day = yearReturnDay,
+               Calendar.current.isDate(ViewDates.focus(of: day, in: target.span), equalTo: firstDay, toGranularity: .year) {
+                yearReturnMode = nil
+                yearReturnDay = nil
+                firstDay = day
+                withAnimation(Motion.standard) { mode = target }
+            } else {
+                switchTo(target)
+            }
         } else {
-            let from = shownMode
+            let from = shownMode, day = firstDay
             switchTo(.year)
             yearReturnMode = from
+            yearReturnDay = day
         }
     }
 
@@ -219,6 +232,7 @@ struct RootView: View {
         let today = Calendar.current.startOfDay(for: .now)
         let day = Calendar.current.isDate(today, equalTo: month, toGranularity: .month) ? today : month
         yearReturnMode = nil
+        yearReturnDay = nil
         firstDay = Self.firstDay(showing: day, in: target)
         withAnimation(Motion.standard) { mode = target }
     }

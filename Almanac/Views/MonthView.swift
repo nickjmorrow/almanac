@@ -9,7 +9,7 @@ struct MonthView: View {
     @Binding var firstDay: Date
     let onOpenDay: (Date) -> Void
 
-    private static let visibleWeeks = 5
+    private static let visibleWeeks = ViewDates.monthRows
 
     init(model: AppModel, firstDay: Binding<Date>, onOpenDay: @escaping (Date) -> Void) {
         self.model = model
@@ -74,22 +74,12 @@ struct MonthView: View {
     }
 
     /// The month the screen is mostly showing: the middle row's Wednesday.
-    static func focusDate(top: Date) -> Date {
-        Calendar.current.date(byAdding: .day, value: 7 * (visibleWeeks / 2) + 3, to: top) ?? top
-    }
+    static func focusDate(top: Date) -> Date { ViewDates.monthFocus(top: top) }
 
     /// The top row that puts a month in focus: the week holding its first day.
-    static func top(forMonthOf day: Date) -> Date {
-        let calendar = Calendar.current
-        let first = calendar.dateInterval(of: .month, for: day)?.start ?? day
-        return weekStart(of: first)
-    }
+    static func top(forMonthOf day: Date) -> Date { ViewDates.monthTop(forMonthOf: day) }
 
-    static func weekStart(of day: Date) -> Date {
-        var calendar = Calendar.current
-        calendar.firstWeekday = 1
-        return calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
-    }
+    static func weekStart(of day: Date) -> Date { ViewDates.weekStart(of: day) }
 
     static func shownWeeks(_ days: [Date]) -> [Date] {
         guard let first = days.first, let last = days.last else { return [] }
