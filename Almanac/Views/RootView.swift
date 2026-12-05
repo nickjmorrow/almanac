@@ -65,6 +65,10 @@ struct RootView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .newEvent)) { _ in showingAdd = true }
+        .focusedSceneValue(\.calendarActions, isModal ? nil : CalendarActions(
+            modes: pickerModes, mode: shownMode, show: { switchTo($0) }, step: step, today: goToToday,
+            settings: { showingSettings = true }
+        ))
         #if os(iOS)
         .sheet(isPresented: $showingAdd) { AddEventSheet(model: model) }
         .sheet(isPresented: $showingMonthJump) { MonthJump(shown: title, range: shownRange, onPick: jump) }
@@ -76,6 +80,11 @@ struct RootView: View {
             selectedDay = nil
             selectedEvent = event
         }) }
+    }
+
+    /// A sheet or popover is up: keyboard shortcuts belong to it, not the calendar behind.
+    private var isModal: Bool {
+        showingSettings || showingAdd || showingMonthJump || selectedEvent != nil || selectedDay != nil || draggedSlot != nil
     }
 
     @ViewBuilder private var content: some View {

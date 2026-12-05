@@ -43,17 +43,7 @@ struct AlmanacApp: App {
             await model.sync()
         }
         #endif
-        #if os(macOS)
-        .commands {
-            CommandGroup(replacing: .newItem) {
-                Button("New Event") { NotificationCenter.default.post(name: .newEvent, object: nil) }
-                    .keyboardShortcut("n")
-            }
-            CommandMenu("Calendar") {
-                Button("Refresh") { model.startRefresh() }.keyboardShortcut("r")
-            }
-        }
-        #endif
+        .commands { CalendarCommands(model: model) }
     }
 
     #if os(iOS)
