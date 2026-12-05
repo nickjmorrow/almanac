@@ -43,6 +43,7 @@ struct RootView: View {
                 TopBar(model: model, mode: modeBinding, modes: pickerModes, title: title,
                        showingSettings: $showingSettings, onStep: step, onToday: goToToday,
                        onTitle: { showingMonthJump = true })
+                    .dynamicTypeSize(...DynamicTypeSize.barLimit)
                 content
             }
             VStack {
@@ -50,6 +51,7 @@ struct RootView: View {
                 HStack {
                     Spacer()
                     AddButton { showingAdd = true }
+                        .dynamicTypeSize(...DynamicTypeSize.barLimit)
                 }
             }
             .padding(Space.l)

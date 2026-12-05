@@ -238,6 +238,8 @@ private struct HourGutter: View {
             ForEach(0..<24, id: \.self) { hour in
                 Text(Self.label(hour))
                     .font(.caption2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(ThemeColor.dim)
                     .frame(width: width - 6, height: WeekView.hourHeight, alignment: isTrailing ? .topLeading : .topTrailing)
                     .offset(y: -6)

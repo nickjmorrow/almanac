@@ -38,4 +38,6 @@ public extension DynamicTypeSize {
     /// The largest text size the calendar grids follow: their columns and hour rows have fixed sizes, so past this
     /// the text would be cut off. Lists and sheets follow every size.
     static let gridLimit = DynamicTypeSize.xLarge
+    /// The largest text size the top bar follows, as system bars do: its title and buttons share one row.
+    static let barLimit = DynamicTypeSize.xLarge
 }
