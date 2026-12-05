@@ -74,12 +74,12 @@ struct RepeatingEventsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint(isExpanded ? "Hides the actions" : "Shows edit, pause and end")
+            .accessibilityHint(isExpanded ? "Hides the actions" : "Shows edit, skip dates and end")
             if isExpanded {
-                HStack(spacing: Space.s) {
-                    Button("Edit") { editing = series.next ?? series.latest }
-                    Button("Pause…") { pausing = series }.disabled(series.next == nil)
-                    Button("End…", role: .destructive) { ending = series }.disabled(series.next == nil)
+                // Side by side while each label fits on one line, stacked at large text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.s) { actions(series).fixedSize() }
+                    VStack(spacing: Space.s) { actions(series) }
                 }
                 .buttonStyle(.secondary)
                 .controlSize(.small)
@@ -88,18 +88,28 @@ struct RepeatingEventsView: View {
         .padding(.vertical, Space.xxs)
     }
 
-    /// "Thursdays · 7:00 PM · Personal": when it falls, read from its next (or last) date.
+    @ViewBuilder private func actions(_ series: RepeatingSeries) -> some View {
+        Button("Edit") { editing = series.next ?? series.latest }
+        Button("Skip Dates…") { pausing = series }.disabled(series.next == nil)
+        Button("End…", role: .destructive) { ending = series }.disabled(series.next == nil)
+    }
+
+    /// "Thursdays · 7:00 PM · Personal": when it falls, from the calendar's own rule for the series.
     private func schedule(_ series: RepeatingSeries) -> String {
-        let event = series.next ?? series.latest
+        let event = series.current
         var parts: [String] = []
-        switch series.cadence {
-        case .weekly: parts.append(event.start.formatted(.dateTime.weekday(.wide)) + "s")
-        case .monthly: parts.append("On the " + event.start.formatted(.dateTime.day(.ordinalOfDayInMonth)) + " " + event.start.formatted(.dateTime.weekday(.wide)))
-        default: break
+        if let recurrence = event.recurrence {
+            parts.append(Series.schedule(recurrence, start: event.start))
+            if let until = recurrence.until {
+                parts.append("until " + until.formatted(.dateTime.month(.abbreviated).day().year()))
+            }
+        } else if case .weekly = series.cadence {
+            // No rule to read (an older cache): the weekday of its dates.
+            parts.append(event.start.formatted(.dateTime.weekday(.wide)) + "s")
         }
         parts.append(event.isAllDay ? "All day" : event.start.formatted(date: .omitted, time: .shortened))
         parts.append(model.calendarName(event.calendarId))
-        return DisplayFormat.summary(parts.filter { !$0.isEmpty })
+        return DisplayFormat.summary(parts)
     }
 
     private func nextText(_ series: RepeatingSeries) -> String {
@@ -124,7 +134,8 @@ struct RepeatingEventsView: View {
     }
 }
 
-/// Skips a series' dates until a day you pick; it carries on by itself after that.
+/// Deletes a series' dates until a day you pick; it carries on by itself after that. Calendars have no way to pause a
+/// series, so the dates really go, and the sheet says so before anything is deleted.
 private struct PauseSheet: View {
     let model: AppModel
     let series: RepeatingSeries
@@ -147,7 +158,7 @@ private struct PauseSheet: View {
             Form {
                 Section {
                     Text(series.title).font(.subheadline.weight(.semibold))
-                    DatePicker("Resume on", selection: $until, in: Date.now..., displayedComponents: .date)
+                    DatePicker("Skip until", selection: $until, in: Date.now..., displayedComponents: .date)
                 } footer: {
                     Text(summary(skipped))
                 }
@@ -155,13 +166,13 @@ private struct PauseSheet: View {
             }
             .formStyle(.grouped)
             .listSurface()
-            .navigationTitle("Pause")
+            .navigationTitle("Skip Dates")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Pause") {
+                    Button(skipped.count == 1 ? "Delete 1 Date" : "Delete \(skipped.count) Dates", role: .destructive) {
                         dismiss()
-                        Task { await model.pause(series, until: Calendar.current.startOfDay(for: until)) }
+                        Task { await model.skip(series, until: Calendar.current.startOfDay(for: until)) }
                     }
                     .disabled(skipped.isEmpty)
                 }
@@ -180,6 +191,7 @@ private struct PauseSheet: View {
         let style = Date.FormatStyle.dateTime.month(.abbreviated).day()
         let range = skipped.count == 1 ? first.start.formatted(style) : "\(first.start.formatted(style)) to \(last.start.formatted(style))"
         let dates = skipped.count == 1 ? "1 date" : "\(skipped.count) dates"
-        return "Deletes \(dates) (\(range)) from \(model.calendarName(series.calendarId)). The series carries on after that."
+        return "Deletes \(dates) (\(range)) from \(model.calendarName(series.calendarId)). The series carries on after that; "
+            + "the deleted dates don't come back by themselves."
     }
 }

@@ -90,7 +90,7 @@ private struct PreviewCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(parsed.title.isEmpty ? "New event" : parsed.title)
-                .font(.baskerville(19, bold: true, relativeTo: .title3))
+                .titleFace(size: 19, relativeTo: .title3, bold: true)
                 .foregroundStyle(ThemeColor.accent)
                 .lineLimit(2)
             row("calendar", whenText)
@@ -151,7 +151,7 @@ private struct PreviewCard: View {
         return text
     }
 
-    private static let ordinalNames = [1: "1st", 2: "2nd", 3: "3rd", 4: "4th", Recurrence.lastOrdinal: "last"]
+    private static let ordinalNames = [1: "first", 2: "second", 3: "third", 4: "fourth", Recurrence.lastOrdinal: "last"]
 
     static func describe(minutes: Int) -> String {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide))

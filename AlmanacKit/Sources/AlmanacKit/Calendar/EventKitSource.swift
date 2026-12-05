@@ -157,6 +157,7 @@ public final class EventKitSource {
                         end: end,
                         isAllDay: event.isAllDay,
                         recurringEventId: event.hasRecurrenceRules ? external : nil,
+                        recurrence: event.recurrenceRules?.first.flatMap { EventKitMapping.recurrence($0, start: event.startDate) },
                         reminders: EventKitMapping.minutes(event.alarms),
                         url: event.url?.absoluteString)
     }
@@ -199,6 +200,39 @@ public enum EventKitMapping {
         case .yearly:
             return rule(.yearly)
         }
+    }
+
+    /// The calendar's rule as a `Recurrence`; nil for a rule it can't express (several months, days of the year).
+    public static func recurrence(_ rule: EKRecurrenceRule, start: Date, calendar: Calendar = .current) -> Recurrence? {
+        let until = rule.recurrenceEnd?.endDate.map { calendar.startOfDay(for: $0) }
+        let days = rule.daysOfTheWeek ?? []
+        let pattern: Recurrence.Pattern
+        switch rule.frequency {
+        case .daily:
+            pattern = .daily
+        case .weekly:
+            let weekdays = days.map(\.dayOfTheWeek.rawValue).sorted()
+            if weekdays == [2, 3, 4, 5, 6], rule.interval == 1 {
+                pattern = .weekdays
+            } else {
+                // A weekly rule without days falls on the first date's weekday.
+                pattern = .weekly(weekdays.isEmpty ? [calendar.component(.weekday, from: start)] : weekdays)
+            }
+        case .monthly:
+            if let day = days.first {
+                // "2nd Friday" comes either as the day's week number or as a set position.
+                let ordinal = day.weekNumber != 0 ? day.weekNumber : (rule.setPositions?.first?.intValue ?? 0)
+                guard ordinal != 0 else { return nil }
+                pattern = .monthlyOn(ordinal: ordinal < 0 ? Recurrence.lastOrdinal : ordinal, weekday: day.dayOfTheWeek.rawValue)
+            } else {
+                pattern = .monthly
+            }
+        case .yearly:
+            pattern = .yearly
+        @unknown default:
+            return nil
+        }
+        return Recurrence(pattern, interval: rule.interval, until: until)
     }
 
     /// Minutes before the start, from relative alarms.

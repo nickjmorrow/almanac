@@ -108,7 +108,7 @@ struct SettingsView: View {
                 LabeledContent("Repeating Events", value: "\(model.repeatingSeries.count)")
             }
         } footer: {
-            Text("Pause or end one repeating event at a time.")
+            Text("Edit, skip dates in, or end one repeating event at a time.")
         }
     }
 

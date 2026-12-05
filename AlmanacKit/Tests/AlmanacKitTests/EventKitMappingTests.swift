@@ -80,3 +80,27 @@ import Testing
     cache.updateCalendars([CalendarInfo(id: "home", name: "Home", colorHex: "#4F8A8B", account: "iCloud")])
     #expect(cache.hiddenCalendarIds.isEmpty)
 }
+
+@Test func ruleRoundTripsThroughRecurrence() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/New_York")!
+    let start = calendar.date(from: DateComponents(year: 2026, month: 11, day: 5, hour: 19))!
+    let cases: [Recurrence] = [
+        .daily, .weekdays, Recurrence(.weekly([2, 5]), interval: 2), .monthly,
+        Recurrence(.monthlyOn(ordinal: 1, weekday: 5)), Recurrence(.monthlyOn(ordinal: Recurrence.lastOrdinal, weekday: 6)),
+        .yearly,
+    ]
+    for recurrence in cases {
+        let rule = EventKitMapping.rule(recurrence, calendar: calendar)
+        #expect(EventKitMapping.recurrence(rule, start: start, calendar: calendar) == recurrence)
+    }
+}
+
+@Test func aWeeklyRuleWithoutDaysFallsOnTheStartsWeekday() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/New_York")!
+    // A Thursday.
+    let start = calendar.date(from: DateComponents(year: 2026, month: 11, day: 5, hour: 19))!
+    let rule = EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil)
+    #expect(EventKitMapping.recurrence(rule, start: start, calendar: calendar) == .weekly([5]))
+}

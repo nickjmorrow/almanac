@@ -38,6 +38,8 @@ public struct CalEvent: Codable, Hashable, Identifiable, Sendable {
     /// Google's event color id ("1"–"11"); nil means the event uses its calendar's color. EventKit never sets it.
     public var colorId: String?
     public var recurringEventId: String?
+    /// The series' rule as the calendar stores it; nil for a one-off event (and in caches written before it was kept).
+    public var recurrence: Recurrence?
     /// Minutes before; nil means the calendar's default reminders.
     public var reminders: [Int]?
     /// The event's own link field; Outlook and some Zoom invites put the meeting link here.
@@ -45,7 +47,7 @@ public struct CalEvent: Codable, Hashable, Identifiable, Sendable {
 
     public init(id: String, calendarId: String, title: String, location: String? = nil, notes: String? = nil,
                 start: Date, end: Date, isAllDay: Bool = false, colorId: String? = nil,
-                recurringEventId: String? = nil, reminders: [Int]? = nil, url: String? = nil) {
+                recurringEventId: String? = nil, recurrence: Recurrence? = nil, reminders: [Int]? = nil, url: String? = nil) {
         self.id = id
         self.calendarId = calendarId
         self.title = title
@@ -56,6 +58,7 @@ public struct CalEvent: Codable, Hashable, Identifiable, Sendable {
         self.isAllDay = isAllDay
         self.colorId = colorId
         self.recurringEventId = recurringEventId
+        self.recurrence = recurrence
         self.reminders = reminders
         self.url = url
     }

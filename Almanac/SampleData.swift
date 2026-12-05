@@ -35,16 +35,27 @@ enum SampleData {
                      start: at(1, 14), end: at(1, 15), colorId: "5"),
         ]
         // Repeating series for the Repeating Events screen, from a month back to three ahead.
-        func series(_ id: String, _ title: String, every days: Int, from first: Int, hour: Int, colorId: String) -> [CalEvent] {
-            stride(from: first, through: 90, by: days).map { offset in
-                CalEvent(id: "\(id)|\(offset)", calendarId: "personal", title: title, start: at(offset, hour),
-                         end: at(offset, hour + 1), colorId: colorId, recurringEventId: id)
+        func series(_ id: String, _ title: String, _ recurrence: Recurrence, from first: Int, hour: Int, colorId: String) -> [CalEvent] {
+            let step = switch recurrence.pattern {
+            case .monthly, .monthlyOn: DateComponents(month: recurrence.interval)
+            default: DateComponents(day: 7 * recurrence.interval)
+            }
+            var dates: [Date] = []
+            var date = at(first, hour)
+            while date < at(90, hour) {
+                dates.append(date)
+                date = calendar.date(byAdding: step, to: date) ?? at(90, hour)
+            }
+            return dates.map { start in
+                CalEvent(id: "\(id)|\(Int(start.timeIntervalSince1970))", calendarId: "personal", title: title, start: start,
+                         end: start + 3_600, colorId: colorId, recurringEventId: id, recurrence: recurrence)
             }
         }
-        cache.events += series("piano", "Piano lesson", every: 7, from: -27, hour: 17, colorId: "7")
-            + series("club", "Book club", every: 14, from: -24, hour: 19, colorId: "3")
-            + series("climb", "Tentative: Climbing with Sam", every: 7, from: -20, hour: 18, colorId: "3")
-            + series("checkin", "Monthly check-in", every: 28, from: -14, hour: 10, colorId: "5")
+        func weekday(_ offset: Int) -> Int { calendar.component(.weekday, from: day(offset)) }
+        cache.events += series("piano", "Piano lesson", .weekly([weekday(-27)]), from: -27, hour: 17, colorId: "7")
+            + series("club", "Book club", Recurrence(.weekly([weekday(-24)]), interval: 2), from: -24, hour: 19, colorId: "3")
+            + series("climb", "Tentative: Climbing with Sam", .weekly([weekday(-20)]), from: -20, hour: 18, colorId: "3")
+            + series("checkin", "Monthly check-in", .monthly, from: -14, hour: 10, colorId: "5")
         cache.forecast = (0..<7).map { offset in
             let symbols = ["sun.max", "cloud.sun", "cloud.rain", "cloud", "sun.max", "cloud.drizzle", "snowflake"]
             return DayForecast(date: day(offset), symbol: symbols[offset], high: Double(55 - offset * 2),

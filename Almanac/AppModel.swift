@@ -226,8 +226,8 @@ final class AppModel {
         }
     }
 
-    /// Removes a series' dates from now until `until` (exclusive); it carries on by itself after that.
-    func pause(_ series: RepeatingSeries, until: Date) async {
+    /// Deletes a series' dates from now until `until` (exclusive); it carries on by itself after that.
+    func skip(_ series: RepeatingSeries, until: Date) async {
         let skipped = series.upcoming().filter { $0.start < until }
         await remove(skipped, futureEvents: false, title: series.title)
     }

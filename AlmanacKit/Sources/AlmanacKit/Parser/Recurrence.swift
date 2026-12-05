@@ -1,8 +1,8 @@
 import Foundation
 
 /// How an event repeats, in the shapes the input bar understands.
-public struct Recurrence: Equatable, Sendable {
-    public enum Pattern: Equatable, Sendable {
+public struct Recurrence: Codable, Hashable, Sendable {
+    public enum Pattern: Codable, Hashable, Sendable {
         case daily
         case weekdays
         /// Weekdays numbered like `Calendar`: 1 = Sunday … 7 = Saturday.
