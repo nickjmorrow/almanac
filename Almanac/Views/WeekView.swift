@@ -434,7 +434,7 @@ private struct DraftBlock: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(ThemeColor.accent.opacity(0.3))
-        .clipShape(RoundedRectangle(cornerRadius: GridRadius.block, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
     }
 }
 
@@ -485,7 +485,7 @@ private struct AllDayRow: View {
                         .padding(.horizontal, Space.xs)
                         .padding(.vertical, Space.xxs)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(model.color(for: event).opacity(0.35), in: RoundedRectangle(cornerRadius: GridRadius.block, style: .continuous))
+                        .background(model.color(for: event).opacity(0.35), in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }

@@ -1,16 +1,16 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 
-// The widget is the home-screen plate at a fixed size: its navy, brass and bone are the plate's own palette, which
-// SharedUI's Almanac theme doesn't carry yet, and its type is sized to the plate, not to a text role.
-// swiftlint:disable shared_ui_color_literal shared_ui_fixed_font_size shared_ui_literal_radius
+// The widget is the home-screen plate at a fixed size: its navy, brass and bone are the plate extras of SharedUI's
+// Almanac theme, and its type is a drawing's (sized to the plate), not a text role.
 
 /// The "engraved plate" home-screen theme shared by the home-screen widgets: tokens, frame and the event timeline.
 enum Plate {
-    static let ink = Color(red: 0x16 / 255, green: 0x1B / 255, blue: 0x2E / 255)
-    static let brass = Color(red: 0xC9 / 255, green: 0xA8 / 255, blue: 0x5C / 255)
-    static let bone = Color(red: 0xE8 / 255, green: 0xDC / 255, blue: 0xC0 / 255)
-    static let muted = Color(red: 0x8D / 255, green: 0x8A / 255, blue: 0x80 / 255)
+    static let ink = SharedTheme.almanac.color(extra: "plateInk")
+    static let brass = SharedTheme.almanac.color(extra: "brass")
+    static let bone = SharedTheme.almanac.color(extra: "bone")
+    static let muted = SharedTheme.almanac.color(extra: "plateMuted")
 
     /// Inset of the hairline frame from the widget edge.
     static let inset: CGFloat = 7
@@ -18,7 +18,7 @@ enum Plate {
     static let leading: CGFloat = 20
 
     static func serif(_ size: CGFloat, italic: Bool = false) -> Font {
-        let font = Font.system(size: size, weight: .regular, design: .serif)
+        let font = Font.drawing(size: size, design: .serif)
         return italic ? font.italic() : font
     }
 }
@@ -29,7 +29,7 @@ struct PlateFrame: View {
         GeometryReader { geo in
             let size = geo.size
             ZStack {
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: Radius.widgetInset)
                     .inset(by: Plate.inset)
                     .stroke(Plate.brass, lineWidth: 0.6)
                     .opacity(0.55)
@@ -52,7 +52,7 @@ struct Eyebrow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 4) { content }
-            .font(.system(size: 8.5))
+            .font(.drawing(size: 8.5))
             .tracking(1.8)
             .textCase(.uppercase)
             .foregroundStyle(Plate.brass)
@@ -149,7 +149,7 @@ private struct EventNode: View {
                 time
                     .foregroundStyle(Plate.brass)
                 Text(row.title)
-                    .font(.system(size: 10.5))
+                    .font(.drawing(size: 10.5))
                     .foregroundStyle(Plate.bone)
             }
             .lineLimit(1)

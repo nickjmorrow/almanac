@@ -194,7 +194,7 @@ private struct MonthCell: View {
         }
         .padding(.horizontal, event.isAllDay ? Space.xs : Space.xxs)
         .frame(maxWidth: .infinity, minHeight: Self.lineHeight - 2, alignment: .leading)
-        .background(event.isAllDay ? color.opacity(0.35) : .clear, in: RoundedRectangle(cornerRadius: GridRadius.chip, style: .continuous))
+        .background(event.isAllDay ? color.opacity(0.35) : .clear, in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
     }
 
     private func spokenSummary(_ events: [CalEvent]) -> String {

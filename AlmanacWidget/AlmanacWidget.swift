@@ -63,6 +63,7 @@ struct TodayWidgetView: View {
         .background(PlateFrame())
         .containerBackground(Plate.ink, for: .widget)
         .widgetURL(URL(string: "almanac://today"))
+        .themeOnly(.almanac)
     }
 
     @ViewBuilder
@@ -123,6 +124,7 @@ struct NextWidgetView: View {
         .background(PlateFrame())
         .containerBackground(Plate.ink, for: .widget)
         .widgetURL(URL(string: "almanac://today"))
+        .themeOnly(.almanac)
     }
 }
 

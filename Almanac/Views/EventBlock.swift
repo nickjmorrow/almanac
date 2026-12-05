@@ -23,7 +23,7 @@ struct EventBlock: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(color.opacity(Self.fillOpacity))
-        .clipShape(RoundedRectangle(cornerRadius: GridRadius.block, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
