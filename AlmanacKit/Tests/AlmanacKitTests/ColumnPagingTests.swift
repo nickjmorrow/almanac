@@ -74,3 +74,36 @@ struct ColumnPagingTests {
         #expect(ColumnPaging.visibleRange(position: 5, visibleCount: 7, total: 0).isEmpty)
     }
 }
+
+struct HeaderPositionTests {
+    /// Month, Week, then Day on iPhone, as logged: once the columns were 362 points wide, Wednesday's column (57)
+    /// reported a frame of the new width at the leading edge while Sunday (54) was on screen.
+    @Test func framesFromARelayoutDoNotMoveAPinnedHeader() {
+        var header = HeaderPosition()
+        header.pin(to: 54)
+        header.report(columnIndex: 54, minX: -0.095, frameWidth: 362, columnWidth: 362)
+        header.report(columnIndex: 56, minX: -51.8, frameWidth: 362, columnWidth: 362)
+        header.report(columnIndex: 57, minX: -0.095, frameWidth: 362, columnWidth: 362)
+        #expect(header.column == 54)
+    }
+
+    @Test func aSwipeIsFollowedOnceTheUserScrolls() {
+        var header = HeaderPosition()
+        header.pin(to: 54)
+        header.userScrolled()
+        header.report(columnIndex: 55, minX: -181, frameWidth: 362, columnWidth: 362)
+        #expect(header.column == 55.5)
+    }
+
+    @Test func aMoveSlidesWithTheGridUnlessPinned() {
+        var header = HeaderPosition()
+        header.pin(to: 54)
+        header.move(to: 61)
+        #expect(header.column == 61)
+        header.userScrolled()
+        header.move(to: 68)
+        #expect(header.column == 61)
+        header.report(columnIndex: 64, minX: -10, frameWidth: 50, columnWidth: 50)
+        #expect(header.column == 64.2)
+    }
+}

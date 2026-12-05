@@ -77,10 +77,8 @@ struct WeekView: View {
                                                 // The column straddling the left edge says where the grid really is.
                                                 // The scroll view's own contentOffset drifts from what's drawn after
                                                 // long programmatic jumps, which put the header on the wrong days.
-                                                if let position = ColumnPaging.position(columnIndex: index, minX: frame.minX,
-                                                                                        frameWidth: frame.width, columnWidth: width) {
-                                                    scroll.column = position
-                                                }
+                                                scroll.header.report(columnIndex: index, minX: frame.minX,
+                                                                     frameWidth: frame.width, columnWidth: width)
                                             }
                                     }
                                 }
@@ -94,13 +92,18 @@ struct WeekView: View {
                                                               dragStart: dragStart))
                             .onScrollPhaseChange { _, phase, context in
                                 switch phase {
-                                case .interacting: dragStart.x = context.geometry.contentOffset.x
+                                case .interacting:
+                                    dragStart.x = context.geometry.contentOffset.x
+                                    scroll.header.userScrolled()
                                 case .idle, .animating: dragStart.x = nil
                                 default: break
                                 }
                             }
                             #else
                             .scrollTargetBehavior(.viewAligned)
+                            .onScrollPhaseChange { _, phase in
+                                if phase == .interacting { scroll.header.userScrolled() }
+                            }
                             #endif
                             .scrollPosition(id: $leadingDay, anchor: .leading)
                             #if os(macOS)
@@ -112,19 +115,29 @@ struct WeekView: View {
                     .onAppear { scrollToNow(proxy) }
                 }
             }
+            // A new column width relays the grid out; until the user scrolls, its frames can't be trusted.
+            .onChange(of: width) { _, _ in pinHeader() }
         }
         .onAppear {
             alignToWeek()
             leadingDay = shownDay(firstDay)
+            pinHeader()
         }
-        .onChange(of: dayCount) { _, _ in alignToWeek() }
-        .onChange(of: model.shown) { _, _ in days = model.shownDays }
+        .onChange(of: dayCount) { _, _ in
+            alignToWeek()
+            pinHeader()
+        }
+        .onChange(of: model.shown) { _, _ in
+            days = model.shownDays
+            pinHeader()
+        }
         .onChange(of: leadingDay) { _, day in
             if let day, day != firstDay { firstDay = day }
         }
         .onChange(of: firstDay) { _, day in
             let target = shownDay(day)
             if target != leadingDay {
+                scroll.header.move(to: days.firstIndex(of: target) ?? 0)
                 withAnimation(Motion.standard) { leadingDay = target }
             }
         }
@@ -134,6 +147,12 @@ struct WeekView: View {
         .onKeyPress(.leftArrow) { step(-1); return .handled }
         .onKeyPress(.rightArrow) { step(1); return .handled }
         #endif
+    }
+
+    /// Puts the header on the day the grid was told to show (see `HeaderPosition`).
+    private func pinHeader() {
+        let day = leadingDay ?? shownDay(firstDay)
+        scroll.header.pin(to: days.firstIndex(of: day) ?? 0)
     }
 
     private var isCompactHeight: Bool {
@@ -206,11 +225,12 @@ private final class DragStart: @unchecked Sendable {
 }
 #endif
 
-/// The grid's sideways position in columns (see `ColumnPaging.position`), kept apart so only the strips that follow
-/// it redraw while scrolling.
+/// The grid's sideways position in columns (see `HeaderPosition`), kept apart so only the strips that follow it
+/// redraw while scrolling.
 @MainActor @Observable
 final class ScrollOffset {
-    var column: Double = 0
+    var header = HeaderPosition()
+    var column: Double { header.column }
 }
 
 /// Header-style cells that move with the grid's sideways scroll; only the visible ones are built.
