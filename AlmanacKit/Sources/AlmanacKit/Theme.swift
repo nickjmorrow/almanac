@@ -1,13 +1,16 @@
+import SharedUI
 import SwiftUI
 
-/// The Tarot deck's palette: black card stock, gold foil, warm white ink.
+/// The Tarot deck's palette (black card stock, gold foil, warm white ink), passed through from SharedUI's Almanac theme.
 public enum Theme {
-    public static let ink = Color(hex: "#0B0A08")
-    public static let panel = Color(hex: "#15130F")
-    public static let line = Color(hex: "#2A261D")
-    public static let gold = Color(hex: "#C2A453")
-    public static let text = Color(hex: "#F2EDE3")
-    public static let muted = text.opacity(0.62)
+    private static let shared = SharedTheme.almanac
+
+    public static let ink = shared.color(.background)
+    public static let panel = shared.color(.card)
+    public static let line = shared.color(.line)
+    public static let gold = shared.color(.accent)
+    public static let text = shared.color(.text)
+    public static let muted = shared.color(.dim)
 
     public static func serif(_ size: CGFloat, bold: Bool = false) -> Font {
         .custom(bold ? "Baskerville-SemiBold" : "Baskerville", size: size)

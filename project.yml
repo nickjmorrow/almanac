@@ -15,6 +15,7 @@ settings:
 packages:
   AlmanacKit:
     path: AlmanacKit
+  SharedUI: { url: https://github.com/nickjmorrow/shared-ui, from: 0.4.0 }
 targets:
   Almanac:
     type: application
@@ -22,6 +23,7 @@ targets:
     sources: [Almanac]
     dependencies:
       - package: AlmanacKit
+      - package: SharedUI
       - target: AlmanacWidget
     info:
       path: Almanac/Info.plist
@@ -52,6 +54,7 @@ targets:
     sources: [AlmanacWidget]
     dependencies:
       - package: AlmanacKit
+      - package: SharedUI
     info:
       path: AlmanacWidget/Info.plist
       properties:

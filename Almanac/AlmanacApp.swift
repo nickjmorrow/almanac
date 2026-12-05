@@ -1,4 +1,5 @@
 import AlmanacKit
+import SharedUI
 import SwiftUI
 #if os(iOS)
 import BackgroundTasks
@@ -15,8 +16,7 @@ struct AlmanacApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
-                .preferredColorScheme(.dark)
-                .tint(Theme.gold)
+                .sharedTheme(.almanac)
                 .task { await model.sync() }
                 #if os(macOS)
                 .task {
