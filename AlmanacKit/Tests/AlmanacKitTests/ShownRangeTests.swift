@@ -42,4 +42,26 @@ struct ShownRangeTests {
         let grew = range.include(yearOf: day(2026, 3, 1), calendar: calendar)
         #expect(!grew)
     }
+
+    /// The Mac sidebar's list jumped to late March when the year view opened: the year's months were inserted above
+    /// the selected day. Opening the year leaves the list's start where it was.
+    @Test func openingAYearDoesNotMoveTheListStart() {
+        var range = ShownRange(around: day(2026, 12, 5), pastDays: 60, futureDays: 400, calendar: calendar)
+        let before = range.listStart(selected: day(2026, 12, 2), calendar: calendar)
+        range.include(yearOf: day(2026, 12, 2), calendar: calendar)
+        #expect(range.first == day(2026, 1, 1))
+        #expect(range.listStart(selected: day(2026, 12, 2), calendar: calendar) == before)
+        #expect(before == day(2026, 10, 6))
+    }
+
+    @Test func anEarlierSelectedDayStartsTheListAtItsMonth() {
+        var range = ShownRange(around: day(2026, 12, 5), pastDays: 60, futureDays: 400, calendar: calendar)
+        range.include(yearOf: day(2026, 3, 1), calendar: calendar)
+        #expect(range.listStart(selected: day(2026, 3, 18), calendar: calendar) == day(2026, 3, 1))
+    }
+
+    @Test func theListNeverStartsBeforeWhatWasRead() {
+        let range = ShownRange(around: day(2026, 12, 5), pastDays: 60, futureDays: 400, calendar: calendar)
+        #expect(range.listStart(selected: day(2026, 3, 18), calendar: calendar) == range.first)
+    }
 }

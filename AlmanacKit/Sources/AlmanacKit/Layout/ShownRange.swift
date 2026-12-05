@@ -6,11 +6,22 @@ public struct ShownRange: Equatable, Sendable {
     /// The first and last day shown, at midnight.
     public private(set) var first: Date
     public private(set) var last: Date
+    /// Where the window around today starts, before any year widened it.
+    public let windowStart: Date
 
     public init(around today: Date, pastDays: Int, futureDays: Int, calendar: Calendar = .current) {
         let start = calendar.startOfDay(for: today)
         first = calendar.date(byAdding: .day, value: -pastDays, to: start) ?? start
         last = calendar.date(byAdding: .day, value: futureDays, to: start) ?? start
+        windowStart = first
+    }
+
+    /// Where a list that follows the selected day starts: the window's start, or the selected day's month if that is
+    /// earlier. Months a year view read in before that stay out of it, since inserting them above the list's place
+    /// made it lose that place.
+    public func listStart(selected: Date, calendar: Calendar = .current) -> Date {
+        let month = calendar.dateInterval(of: .month, for: selected)?.start ?? calendar.startOfDay(for: selected)
+        return max(first, min(windowStart, month))
     }
 
     /// Every day from `first` through `last`.

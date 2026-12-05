@@ -38,7 +38,10 @@ struct AgendaList: View {
 
     private var sections: [AgendaDay] {
         let all = model.shownDays
-        guard let first = all.first, let last = all.last else { return [] }
+        guard var first = all.first, let last = all.last else { return [] }
+        // A list that only follows the selection (the Mac sidebar) keeps its start while the year view reads in
+        // earlier months; days inserted above it made it jump to the year's first weeks.
+        if !followsScroll { first = model.shown.listStart(selected: firstDay) }
         return Agenda.days(events: model.visibleEvents, from: first, through: last, including: .now)
     }
 
