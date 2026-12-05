@@ -16,13 +16,14 @@ extension FocusedValues {
 }
 
 extension CalendarMode {
-    /// ⌘1–3 as in Apple's Calendar; List (portrait iPhone only) takes ⌘0.
+    /// ⌘1–4 as in Apple's Calendar; List (portrait iPhone only) takes ⌘0.
     var shortcut: KeyEquivalent {
         switch self {
         case .list: "0"
         case .day: "1"
         case .week: "2"
         case .month: "3"
+        case .year: "4"
         }
     }
 }
@@ -44,7 +45,7 @@ struct CalendarCommands: Commands {
                 .disabled(actions == nil)
         }
         CommandGroup(before: .toolbar) {
-            ForEach(actions?.modes ?? [.day, .week, .month]) { mode in
+            ForEach(actions?.modes ?? [.day, .week, .month, .year]) { mode in
                 Toggle(mode.label, isOn: Binding(get: { actions?.mode == mode }, set: { _ in actions?.show(mode) }))
                     .keyboardShortcut(mode.shortcut)
             }

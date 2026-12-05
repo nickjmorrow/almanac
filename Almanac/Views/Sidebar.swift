@@ -7,9 +7,13 @@ import SwiftUI
 struct Sidebar: View {
     let model: AppModel
     @Binding var firstDay: Date
+    /// The month the main view is showing (for Month, the one in the middle of the screen, not the top row's).
+    let focus: Date
     let highlightDays: Int
     @Binding var showingAdd: Bool
     @Binding var showingSettings: Bool
+    /// The month and year at the top: opens the year view.
+    let onTitle: () -> Void
     let onSelectDay: (Date) -> Void
     let onSelectEvent: (CalEvent) -> Void
 
@@ -30,18 +34,24 @@ struct Sidebar: View {
         }
         .frame(width: Self.width)
         .background(ThemeColor.card)
-        .onChange(of: firstDay) { _, day in
+        .onChange(of: focus) { _, day in
             if !Calendar.current.isDate(day, equalTo: displayMonth, toGranularity: .month) { displayMonth = day }
         }
-        .onAppear { displayMonth = firstDay }
+        .onAppear { displayMonth = focus }
     }
 
     private var header: some View {
         HStack(spacing: Space.s) {
-            (Text(displayMonth.formatted(.dateTime.month(.wide))).foregroundStyle(ThemeColor.text)
-             + Text(" " + displayMonth.formatted(.dateTime.year())).foregroundStyle(ThemeColor.accent))
-                .font(.baskerville(22, bold: true, relativeTo: .title2))
-                .lineLimit(1)
+            Button(action: onTitle) {
+                (Text(displayMonth.formatted(.dateTime.month(.wide))).foregroundStyle(ThemeColor.text)
+                 + Text(" " + displayMonth.formatted(.dateTime.year())).foregroundStyle(ThemeColor.accent))
+                    .font(.baskerville(22, bold: true, relativeTo: .title2))
+                    .lineLimit(1)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(displayMonth.formatted(.dateTime.month(.wide).year()))
+            .accessibilityHint("Shows the year")
+            .help("Show the year (⌘4)")
             Spacer(minLength: 4)
             Button { stepMonth(-1) } label: { Image(systemName: "chevron.left") }
                 .accessibilityLabel("Previous month")
