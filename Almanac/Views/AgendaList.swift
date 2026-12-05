@@ -59,7 +59,7 @@ private struct AgendaDaySection: View {
     var body: some View {
         let allDay = section.events.filter(\.isAllDay)
         let timed = section.events.filter { !$0.isAllDay }
-        VStack(alignment: .leading, spacing: Space.xs) {
+        VStack(alignment: .leading, spacing: Space.s) {
             heading
             if section.events.isEmpty {
                 Text("No events").textRole(.footnote).foregroundStyle(ThemeColor.dim).padding(.top, Space.xxs)
@@ -84,20 +84,16 @@ private struct AgendaDaySection: View {
     }
 
     private var heading: some View {
-        let weekday = isToday ? "TODAY" : section.day.formatted(.dateTime.weekday(.wide)).uppercased()
-        let date = section.day.formatted(Date.FormatStyle().month(.defaultDigits).day())
+        // "Sat, Dec 5", and "Today · Sat, Dec 5" in gold for today.
+        let date = section.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         return HStack(spacing: Space.s) {
-            Text("\(weekday) \(date)")
-                .textRole(.label)
+            Text(isToday ? "Today · \(date)" : date)
+                .textRole(.headline)
                 .foregroundStyle(isToday ? ThemeColor.accent : ThemeColor.text)
+                .lineLimit(1)
             Spacer(minLength: 4)
             if let forecast = model.forecast(on: section.day) {
-                HStack(spacing: Space.xs) {
-                    Image(systemName: forecast.symbol).symbolRenderingMode(.multicolor)
-                    Text("\(Int(forecast.high.rounded()))°/\(Int(forecast.low.rounded()))°")
-                }
-                .font(.caption2)
-                .foregroundStyle(ThemeColor.dim)
+                Chip("\(Int(forecast.high.rounded()))°/\(Int(forecast.low.rounded()))°", systemImage: forecast.symbol)
             }
             Image(systemName: MoonPhase.on(section.day).symbol)
                 .font(.caption2)
@@ -112,13 +108,13 @@ private struct AgendaDaySection: View {
             }
         }
         .padding(.top, Space.l)
-        .padding(.bottom, Space.xxs)
-        .overlay(alignment: .top) { ThemeColor.line.view.frame(height: 0.5) }
         .accessibilityElement(children: .combine)
     }
 
+    /// A card with the event's color as its leading edge.
     private func row(_ event: CalEvent) -> some View {
         let link = event.conference
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
         return HStack(alignment: .center, spacing: Space.s) {
             rowButton(event, link: link)
             // Only today's calls that haven't ended, so the list isn't a column of buttons.
@@ -126,12 +122,19 @@ private struct AgendaDaySection: View {
                 JoinButton(link: link, style: .pill)
             }
         }
+        .padding(.leading, Space.m + Self.edgeWidth)
+        .padding(.trailing, Space.m)
+        .padding(.vertical, Space.s)
+        .background(ThemeColor.card, in: shape)
+        .overlay(alignment: .leading) { model.color(for: event).frame(width: Self.edgeWidth) }
+        .clipShape(shape)
     }
+
+    private static let edgeWidth: CGFloat = 3
 
     private func rowButton(_ event: CalEvent, link: ConferenceLink?) -> some View {
         Button { onSelectEvent(event) } label: {
             HStack(alignment: .top, spacing: Space.m) {
-                Circle().fill(model.color(for: event)).frame(width: 9, height: 9).padding(.top, Space.xs)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text("\(event.start.formatted(date: .omitted, time: .shortened)) – \(event.end.formatted(date: .omitted, time: .shortened))")
                         .font(.caption2)
@@ -146,7 +149,6 @@ private struct AgendaDaySection: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, Space.xs)
             .contentShape(Rectangle())
             .opacity(event.end < .now ? 0.5 : 1)
         }

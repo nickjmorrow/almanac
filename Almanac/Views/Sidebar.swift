@@ -33,7 +33,8 @@ struct Sidebar: View {
             footer
         }
         .frame(width: Self.width)
-        .background(ThemeColor.card)
+        // The bar ground, so the agenda's event cards stand off it.
+        .background(ThemeColor.bar)
         .onChange(of: focus) { _, day in
             if !Calendar.current.isDate(day, equalTo: displayMonth, toGranularity: .month) { displayMonth = day }
         }

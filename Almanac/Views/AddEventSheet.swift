@@ -42,6 +42,9 @@ struct AddEventSheet: View {
                 PreviewCard(model: model, parsed: parsed)
             }
             Spacer(minLength: 0)
+            Button("Save Event") { save(parsed) }
+                .buttonStyle(.primary)
+                .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .padding(Space.l)
         .sharedTheme(.almanac)
@@ -50,7 +53,7 @@ struct AddEventSheet: View {
         #if os(iOS)
         .presentationDetents([.medium])
         #else
-        .frame(width: 440, height: 300)
+        .frame(width: 440, height: 360)
         .onExitCommand { dismiss() }
         #endif
     }
