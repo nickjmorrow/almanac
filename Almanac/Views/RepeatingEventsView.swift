@@ -158,13 +158,14 @@ private struct PauseSheet: View {
             Form {
                 Section {
                     Text(series.title).font(.subheadline.weight(.semibold))
-                    DatePicker("Skip until", selection: $until, in: Date.now..., displayedComponents: .date)
+                    DateRow("Skip until", date: $until, in: Date.now...Date.distantFuture)
                 } footer: {
                     Text(summary(skipped))
                 }
                 .listRowBackground(ThemeColor.card.view)
             }
             .formStyle(.grouped)
+            .rowsInList()
             .listSurface()
             .navigationTitle("Skip Dates")
             .toolbar {
