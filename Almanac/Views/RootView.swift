@@ -70,7 +70,10 @@ struct RootView: View {
             #endif
             if let banner = model.banner {
                 VStack {
-                    Notice(banner, onDismiss: { model.banner = nil }).padding(.horizontal, Space.l)
+                    // Notice's tint is see-through; floating over the calendar it needs the card under it.
+                    Notice(banner, onDismiss: { model.banner = nil })
+                        .background(ThemeColor.card, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                        .padding(.horizontal, Space.l)
                     Spacer()
                 }
                 .padding(.top, 52)
