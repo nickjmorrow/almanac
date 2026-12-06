@@ -49,13 +49,9 @@ struct EventDetailSheet: View {
                 Section {
                     ToggleRow("All day", isOn: $isAllDay)
                     DateRow("Starts", date: $start, components: dateComponents)
-                    DateRow("Ends", date: $end, components: dateComponents)
+                    DateRow("Ends", date: $end, in: start...Date.distantFuture, components: dateComponents)
                 }
-                .listRowInsets(EdgeInsets())
                 .listRowBackground(ThemeColor.card.view)
-                // DateRow takes no range, so an end moved before the start is pulled back to it.
-                .onChange(of: start) { _, newStart in if end < newStart { end = newStart } }
-                .onChange(of: end) { _, newEnd in if newEnd < start { end = start } }
                 Section {
                     LabeledContent("Calendar", value: model.calendarName(event.calendarId))
                     HStack {
@@ -105,6 +101,7 @@ struct EventDetailSheet: View {
                 .listRowBackground(ThemeColor.card.view)
             }
             .formStyle(.grouped)
+            .rowsInList()
             .listSurface()
             .navigationTitle("")
             .sheetActions(doneTitle: "Save", onCancel: { dismiss() }, onDone: requestSave)
