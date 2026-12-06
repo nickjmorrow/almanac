@@ -90,10 +90,14 @@ private struct AgendaDaySection: View {
         // "Sat, Dec 5", and "Today · Sat, Dec 5" in gold for today.
         let date = section.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         return HStack(spacing: Space.s) {
-            Text(isToday ? "Today · \(date)" : date)
-                .textRole(.headline)
-                .foregroundStyle(isToday ? ThemeColor.accent : ThemeColor.text)
-                .lineLimit(1)
+            // In the narrow Mac sidebar the forecast chip leaves no room for "Today ·"; the gold still says today.
+            ViewThatFits(in: .horizontal) {
+                Text(isToday ? "Today · \(date)" : date)
+                Text(date)
+            }
+            .textRole(.headline)
+            .foregroundStyle(isToday ? ThemeColor.accent : ThemeColor.text)
+            .lineLimit(1)
             Spacer(minLength: 4)
             if let forecast = model.forecast(on: section.day) {
                 Chip("\(Int(forecast.high.rounded()))°/\(Int(forecast.low.rounded()))°", systemImage: forecast.colorSymbol).multicolorSymbol()
