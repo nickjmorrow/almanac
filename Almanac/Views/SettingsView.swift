@@ -84,7 +84,6 @@ struct SettingsView: View {
                             Image(systemName: "circle.fill").foregroundStyle(Color.stored(calendar.colorHex))
                         }
                     }
-                    .toggleStyle(.themed)
                     if let account = calendar.account {
                         Text(account).textRole(.caption).foregroundStyle(ThemeColor.dim)
                     }

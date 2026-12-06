@@ -70,7 +70,7 @@ struct RootView: View {
             #endif
             if let banner = model.banner {
                 VStack {
-                    Notice(banner, onDismiss: { model.banner = nil }).padding(.horizontal, Space.l)
+                    Banner(text: banner) { model.banner = nil }
                     Spacer()
                 }
                 .padding(.top, 52)
@@ -489,6 +489,25 @@ private struct AccessPrompt: View {
     static let accountHelp = "Almanac shows the Google account added in System Settings → Internet Accounts."
     static let deniedHelp = "Calendar access is off. Turn on Full Access in System Settings → Privacy & Security → Calendars → Almanac."
     #endif
+}
+
+private struct Banner: View {
+    let text: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Space.m) {
+            Text(text).textRole(.footnote).foregroundStyle(ThemeColor.text)
+            Spacer(minLength: 0)
+            Button(action: dismiss) { Image(systemName: "xmark") }
+                .buttonStyle(.plain).foregroundStyle(ThemeColor.dim)
+                .accessibilityLabel("Dismiss")
+        }
+        .padding(Space.m)
+        .background(ThemeColor.card, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).stroke(ThemeColor.accent.opacity(0.5)))
+        .padding(.horizontal, Space.l)
+    }
 }
 
 /// Refetches from the calendars; a spinner stands in for it from the click until the fetch is read.
