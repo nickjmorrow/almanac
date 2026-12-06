@@ -54,21 +54,10 @@ struct EventDetailSheet: View {
                 .listRowBackground(ThemeColor.card.view)
                 Section {
                     LabeledContent("Calendar", value: model.calendarName(event.calendarId))
-                    HStack {
-                        Text("Category")
-                        Spacer()
-                        // Menus tint item icons with the accent, so the true color sits outside the picker.
-                        Circle()
-                            .fill(model.category(for: event).map { AnyShapeStyle(categoryColor($0)) } ?? AnyShapeStyle(ThemeColor.dim))
-                            .frame(width: 10, height: 10)
-                            .accessibilityHidden(true)
-                        Picker("Category", selection: categoryBinding) {
-                            Text("None").tag(String?.none)
-                            ForEach(model.cache.categories) { Text($0.name).tag(Optional($0.id)) }
-                        }
-                        .labelsHidden()
-                        .fixedSize()
+                    PickerRow("Category", selection: categoryBinding, options: [nil] + model.cache.categories.map { Optional($0.id) }) { id in
+                        model.cache.categories.first { $0.id == id }?.name ?? "None"
                     }
+                    .optionColor { id in model.cache.categories.first { $0.id == id }.map(categoryColor) }
                     LabeledContent("Color from", value: colorSourceText)
                     if let reminders = remindersText {
                         LabeledContent("Alerts", value: reminders)

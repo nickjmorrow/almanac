@@ -305,11 +305,7 @@ private struct ModePicker: View {
     let modes: [CalendarMode]
 
     var body: some View {
-        Picker("View", selection: $mode) {
-            ForEach(modes) { Text($0.label).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        SegmentedPill("View", selection: $mode, options: modes) { $0.label }
     }
 }
 
@@ -339,7 +335,7 @@ private struct MacToolbar: View {
                 }
                 RefreshButton(model: model)
             }
-            ModePicker(mode: $mode, modes: modes).frame(width: 300)
+            ModePicker(mode: $mode, modes: modes).controlSize(.small)
         }
         .buttonStyle(.plain)
         .foregroundStyle(ThemeColor.accent)

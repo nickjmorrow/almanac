@@ -20,6 +20,7 @@ struct ColoringRulesView: View {
             .listRowBackground(ThemeColor.card.view)
         }
         .formStyle(.grouped)
+        .disclosureGroupStyle(.themed)
         .listSurface()
         .navigationTitle("Coloring Rules")
     }

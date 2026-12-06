@@ -280,7 +280,12 @@ final class AppModel {
     }
 
     func categoryHex(_ category: EventCategory) -> String {
-        cache.eventColors[category.colorId] ?? ColorEngine.googlePalette[category.colorId] ?? "#888888"
+        colorHex(id: category.colorId)
+    }
+
+    /// A Google event color's hex: the account's own, else Google's palette.
+    func colorHex(id: String) -> String {
+        cache.eventColors[id] ?? ColorEngine.googlePalette[id] ?? "#888888"
     }
 
     var repeatingSeries: [RepeatingSeries] {

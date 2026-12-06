@@ -30,6 +30,7 @@ struct RepeatingEventsView: View {
             }
         }
         .formStyle(.grouped)
+        .disclosureGroupStyle(.themed)
         .listSurface()
         .navigationTitle("Repeating Events")
         .searchable(text: $search, prompt: "Filter by title")
@@ -51,39 +52,28 @@ struct RepeatingEventsView: View {
     }
 
     private func row(_ series: RepeatingSeries) -> some View {
-        let isExpanded = expanded == series.id
-        return VStack(alignment: .leading, spacing: Space.m) {
-            Button {
-                withAnimation(Motion.standard) { expanded = isExpanded ? nil : series.id }
-            } label: {
-                HStack(alignment: .top, spacing: Space.m) {
-                    Circle().fill(model.color(for: series.next ?? series.latest))
-                        .frame(width: 10, height: 10)
-                        .padding(.top, Space.xs)
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(series.title).font(.subheadline.weight(.semibold)).foregroundStyle(ThemeColor.text)
-                        Text(schedule(series)).textRole(.footnote).foregroundStyle(ThemeColor.dim)
-                        Text(nextText(series)).textRole(.caption).foregroundStyle(series.next == nil ? ThemeColor.dim : ThemeColor.text)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(ThemeColor.dim)
-                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                }
-                .contentShape(Rectangle())
+        let isExpanded = Binding(get: { expanded == series.id }, set: { expanded = $0 ? series.id : nil })
+        return DisclosureGroup(isExpanded: isExpanded) {
+            // Side by side while each label fits on one line, stacked at large text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.s) { actions(series).fixedSize() }
+                VStack(spacing: Space.s) { actions(series) }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(isExpanded ? "Hides the actions" : "Shows edit, skip dates and end")
-            if isExpanded {
-                // Side by side while each label fits on one line, stacked at large text sizes.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Space.s) { actions(series).fixedSize() }
-                    VStack(spacing: Space.s) { actions(series) }
+            .buttonStyle(.secondary)
+            .controlSize(.small)
+            .padding(.top, Space.m)
+        } label: {
+            HStack(alignment: .top, spacing: Space.m) {
+                Circle().fill(model.color(for: series.next ?? series.latest))
+                    .frame(width: 10, height: 10)
+                    .padding(.top, Space.xs)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(series.title).font(.subheadline.weight(.semibold)).foregroundStyle(ThemeColor.text)
+                    Text(schedule(series)).textRole(.footnote).foregroundStyle(ThemeColor.dim)
+                    Text(nextText(series)).textRole(.caption).foregroundStyle(series.next == nil ? ThemeColor.dim : ThemeColor.text)
                 }
-                .buttonStyle(.secondary)
-                .controlSize(.small)
             }
+            .accessibilityHint(isExpanded.wrappedValue ? "Hides the actions" : "Shows edit, skip dates and end")
         }
         .padding(.vertical, Space.xxs)
     }

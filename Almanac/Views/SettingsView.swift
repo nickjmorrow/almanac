@@ -31,6 +31,7 @@ struct SettingsView: View {
                 .listRowBackground(ThemeColor.card.view)
             }
             .formStyle(.grouped)
+            .rowsInList()
             .listSurface()
             .navigationTitle("Settings")
             .toolbar {
@@ -54,10 +55,9 @@ struct SettingsView: View {
         Section {
             if model.hasCalendarAccess {
                 LabeledContent("Calendar access", value: "Full access")
-                Picker("New events go to", selection: defaultCalendarBinding) {
-                    ForEach(model.writableCalendars) { calendar in
-                        Text(calendar.name).tag(Optional(calendar.id))
-                    }
+                PickerRow("New events go to", selection: defaultCalendarBinding,
+                          options: model.writableCalendars.map { Optional($0.id) }) { id in
+                    model.writableCalendars.first { $0.id == id }?.name ?? "None"
                 }
             } else {
                 Button("Allow Calendar Access") { Task { await model.requestAccess() } }
@@ -88,12 +88,8 @@ struct SettingsView: View {
                     if let account = calendar.account {
                         Text(account).textRole(.caption).foregroundStyle(ThemeColor.dim)
                     }
-                    Picker("Coloring", selection: pinBinding(calendar.id)) {
-                        Text("Auto-color with Claude").tag(Self.autoColor)
-                        Text("Keep calendar color").tag("")
-                        ForEach(model.cache.categories) { Text("Always \($0.name)").tag($0.id) }
-                    }
-                    .textRole(.footnote)
+                    PickerRow("Coloring", selection: pinBinding(calendar.id),
+                              options: [Self.autoColor, ""] + model.cache.categories.map(\.id), name: coloringName)
                 }
             }
         } footer: {
@@ -118,23 +114,11 @@ struct SettingsView: View {
             ForEach($model.cache.categories) { $category in
                 // The color swatch leads and is itself the color menu, so the row reads left to right as one unit.
                 HStack(alignment: .top, spacing: Space.m) {
-                    Menu {
-                        Picker("Color", selection: $category.colorId) {
-                            ForEach(Self.googleColorNames, id: \.id) { Text($0.name).tag($0.id) }
-                        }
-                        .pickerStyle(.inline)
-                    } label: {
-                        Circle()
-                            .fill(Color.stored(model.categoryHex(category)))
-                            .frame(width: Self.swatchSize, height: Self.swatchSize)
-                            // Drawn small, tappable at the full target size.
-                            .padding(Self.swatchTargetInset)
-                            .contentShape(.rect)
-                            .padding(-Self.swatchTargetInset)
+                    Dropdown("Color", selection: $category.colorId, options: Self.googleColorNames.map(\.id)) { id in
+                        Self.googleColorNames.first { $0.id == id }?.name ?? ""
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Color")
-                    .accessibilityValue(Self.googleColorNames.first { $0.id == category.colorId }?.name ?? "")
+                    .optionColor { Color.stored(model.colorHex(id: $0)) }
+                    .dropdownStyle(SwatchDropdownStyle(size: Self.swatchSize, inset: Self.swatchTargetInset))
                     VStack(alignment: .leading, spacing: Space.xs) {
                         TextField("Name", text: $category.name, prompt: Text("Name"))
                             .font(.subheadline.weight(.semibold))
@@ -205,10 +189,34 @@ struct SettingsView: View {
         )
     }
 
+    private func coloringName(_ pin: String) -> String {
+        switch pin {
+        case Self.autoColor: "Auto-color with Claude"
+        case "": "Keep calendar color"
+        default: model.cache.categories.first { $0.id == pin }.map { "Always \($0.name)" } ?? pin
+        }
+    }
+
     private func pinBinding(_ id: String) -> Binding<String> {
         Binding(
             get: { model.cache.pinnedCalendars[id] ?? Self.autoColor },
             set: { model.cache.pinnedCalendars[id] = $0 == Self.autoColor ? nil : $0 }
         )
+    }
+}
+
+/// The category color menu's button is the swatch alone, drawn small and tappable at the full target size, so the row
+/// reads left to right as one unit. SharedUI's dropdown styles all draw the value's name.
+private struct SwatchDropdownStyle: DropdownStyle {
+    let size: CGFloat
+    let inset: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        Circle()
+            .fill(configuration.valueColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(ThemeColor.dim))
+            .frame(width: size, height: size)
+            .padding(inset)
+            .contentShape(.rect)
+            .padding(-inset)
     }
 }
