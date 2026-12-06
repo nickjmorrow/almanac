@@ -15,7 +15,6 @@ struct SettingsView: View {
     ]
     private static let autoColor = "auto"
     private static let swatchSize: CGFloat = 18
-    private static let swatchTargetInset = (Target.minimum - swatchSize) / 2
 
     var body: some View {
         NavigationStack {
@@ -77,19 +76,12 @@ struct SettingsView: View {
         Section {
             ForEach(model.cache.calendars) { calendar in
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Toggle(isOn: visibleBinding(calendar.id)) {
-                        Label {
-                            Text(calendar.name)
-                        } icon: {
-                            Image(systemName: "circle.fill").foregroundStyle(Color.stored(calendar.colorHex))
-                        }
-                    }
-                    .toggleStyle(.themed)
-                    if let account = calendar.account {
-                        Text(account).textRole(.caption).foregroundStyle(ThemeColor.dim)
+                    ToggleRow(calendar.name, subtitle: calendar.account, isOn: visibleBinding(calendar.id)) {
+                        OptionMark(image: nil, color: Color.stored(calendar.colorHex))
                     }
                     PickerRow("Coloring", selection: pinBinding(calendar.id),
                               options: [Self.autoColor, ""] + model.cache.categories.map(\.id), name: coloringName)
+                        .compact()
                 }
             }
         } footer: {
@@ -118,7 +110,7 @@ struct SettingsView: View {
                         Self.googleColorNames.first { $0.id == id }?.name ?? ""
                     }
                     .optionColor { Color.stored(model.colorHex(id: $0)) }
-                    .dropdownStyle(SwatchDropdownStyle(size: Self.swatchSize, inset: Self.swatchTargetInset))
+                    .dropdownStyle(.swatch(size: Self.swatchSize))
                     VStack(alignment: .leading, spacing: Space.xs) {
                         TextField("Name", text: $category.name, prompt: Text("Name"))
                             .font(.subheadline.weight(.semibold))
@@ -202,21 +194,5 @@ struct SettingsView: View {
             get: { model.cache.pinnedCalendars[id] ?? Self.autoColor },
             set: { model.cache.pinnedCalendars[id] = $0 == Self.autoColor ? nil : $0 }
         )
-    }
-}
-
-/// The category color menu's button is the swatch alone, drawn small and tappable at the full target size, so the row
-/// reads left to right as one unit. SharedUI's dropdown styles all draw the value's name.
-private struct SwatchDropdownStyle: DropdownStyle {
-    let size: CGFloat
-    let inset: CGFloat
-
-    func makeBody(configuration: Configuration) -> some View {
-        Circle()
-            .fill(configuration.valueColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(ThemeColor.dim))
-            .frame(width: size, height: size)
-            .padding(inset)
-            .contentShape(.rect)
-            .padding(-inset)
     }
 }
