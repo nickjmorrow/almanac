@@ -47,11 +47,15 @@ struct EventDetailSheet: View {
                     }
                 }
                 Section {
-                    Toggle("All day", isOn: $isAllDay)
-                    DatePicker("Starts", selection: $start, displayedComponents: isAllDay ? .date : [.date, .hourAndMinute])
-                    DatePicker("Ends", selection: $end, in: start..., displayedComponents: isAllDay ? .date : [.date, .hourAndMinute])
+                    ToggleRow("All day", isOn: $isAllDay)
+                    DateRow("Starts", date: $start, components: dateComponents)
+                    DateRow("Ends", date: $end, components: dateComponents)
                 }
+                .listRowInsets(EdgeInsets())
                 .listRowBackground(ThemeColor.card.view)
+                // DateRow takes no range, so an end moved before the start is pulled back to it.
+                .onChange(of: start) { _, newStart in if end < newStart { end = newStart } }
+                .onChange(of: end) { _, newEnd in if newEnd < start { end = start } }
                 Section {
                     LabeledContent("Calendar", value: model.calendarName(event.calendarId))
                     HStack {
@@ -103,10 +107,7 @@ struct EventDetailSheet: View {
             .formStyle(.grouped)
             .listSurface()
             .navigationTitle("")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { requestSave() }.bold() }
-            }
+            .sheetActions(doneTitle: "Save", onCancel: { dismiss() }, onDone: requestSave)
             .confirmationDialog("This is a repeating event.", isPresented: seriesDialogShown, titleVisibility: .visible) {
                 Button("This Event") { perform(futureEvents: false) }
                 Button("This and Future Events") { perform(futureEvents: true) }
@@ -153,6 +154,8 @@ struct EventDetailSheet: View {
             Duration.seconds($0 * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated))
         }.joined(separator: ", ")
     }
+
+    private var dateComponents: DatePickerComponents { isAllDay ? .date : [.date, .hourAndMinute] }
 
     private func requestSave() {
         if event.recurringEventId != nil { askingSeriesFor = .save } else { perform(futureEvents: false) }
