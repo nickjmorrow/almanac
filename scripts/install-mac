@@ -1,0 +1,35 @@
+#!/bin/sh
+# Builds the Mac app (Release) and installs it with SharedUI's install-mac-app.
+# Usage: scripts/install-mac [<dest.app>]   (dest defaults to /Applications/Almanac.app)
+#
+# A running Almanac is never quit and its bundle is never replaced: the build is staged beside it as
+# .Almanac.app.staged and the app swaps it in by itself (LiveReload) once idle, when it quits, or at its next launch.
+# With none running it is installed at once. If the app is running and the build can't be staged, this stops
+# without touching the installed app. Never copy a build over the installed app any other way.
+set -e
+cd "$(dirname "$0")/.."
+dest="${1:-/Applications/Almanac.app}"
+built="build/Build/Products/Release/Almanac.app"
+installer="build/SourcePackages/checkouts/shared-ui/scripts/install-mac-app"
+
+./generate.sh --quiet
+xcodebuild -project Almanac.xcodeproj -scheme Almanac -configuration Release -destination 'platform=macOS' \
+    -allowProvisioningUpdates -derivedDataPath build -quiet build
+
+[ -x "$installer" ] || { echo "install-mac: SharedUI's install-mac-app is missing at $installer; nothing installed" >&2; exit 1; }
+
+dest_dir="$(mkdir -p "$(dirname "$dest")" && cd "$(dirname "$dest")" && pwd -P)"
+running_exe="$dest_dir/$(basename "$dest")/Contents/MacOS/Almanac"
+if /bin/ps -axo comm= | /usr/bin/grep -qxF "$running_exe"; then
+    # Running: only a staged build is allowed. Anything else (a failed copy, an installer that would replace) stops here.
+    out="$(LIVE_RELOAD_STAGE=1 "$installer" "$built" "$dest")" || {
+        echo "install-mac: Almanac is running and the build could not be staged; the installed app is untouched" >&2
+        exit 1
+    }
+    case "$out" in
+        staged:*) echo "$out" ;;
+        *) echo "install-mac: Almanac is running and the installer didn't stage ($out); stopping" >&2; exit 1 ;;
+    esac
+else
+    "$installer" "$built" "$dest"
+fi

@@ -13,7 +13,13 @@ struct AlmanacApp: App {
     private static let syncTaskID = "com.nicholai.almanac.sync"
     private static let macSyncInterval: Duration = .seconds(15 * 60)
 
-    init() { SharedTheme.appDefault = .almanac }
+    init() {
+        SharedTheme.appDefault = .almanac
+        #if os(macOS)
+        // Loads a build staged by scripts/install-mac by itself, so nothing replaces the bundle while it runs.
+        LiveReload.start()
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup {
