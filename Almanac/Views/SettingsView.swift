@@ -156,7 +156,7 @@ struct SettingsView: View {
         Section("Weather") {
             if let attribution {
                 AsyncImage(url: attribution.combinedMarkDarkURL) { image in
-                    image.resizable().aspectRatio(contentMode: .fit).frame(height: 14)
+                    image.resizable().scaledToFit().frame(height: 14)
                 } placeholder: {
                     Text("Apple Weather")
                 }

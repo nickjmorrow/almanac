@@ -107,7 +107,7 @@ private struct AgendaDaySection: View {
                 .foregroundStyle(ThemeColor.dim)
                 .help(Tooltip.moon(section.day))
             if let card = model.tarot(on: section.day), let image = Image(fileURL: TarotDeck.imageURL(card.id)) {
-                image.resizable().aspectRatio(contentMode: .fill)
+                image.resizable().scaledToFill()
                     .frame(width: 11, height: 18)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous).stroke(ThemeColor.accent.opacity(0.6), lineWidth: 0.5))

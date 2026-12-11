@@ -67,7 +67,7 @@ struct DaySheet: View {
     private func tarot(_ card: TarotCard) -> some View {
         HStack(alignment: .top, spacing: Space.l) {
             if let image = Image(fileURL: TarotDeck.imageURL(card.id)) {
-                image.resizable().aspectRatio(contentMode: .fit).frame(width: 90)
+                image.resizable().scaledToFit().frame(width: 90)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
             }
             VStack(alignment: .leading, spacing: Space.xs) {

@@ -37,7 +37,7 @@ struct TodayWidgetView: View {
         let image = entry.cardID.flatMap(cardImage)
         HStack(spacing: 0) {
             if let image {
-                image.resizable().aspectRatio(contentMode: .fill)
+                image.resizable().scaledToFill()
                     .frame(width: 71, height: 126)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous)

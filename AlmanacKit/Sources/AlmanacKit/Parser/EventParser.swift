@@ -67,91 +67,9 @@ public enum EventParser {
     }
 }
 
-// MARK: - Vocabulary
-
-private enum Vocabulary {
-    static let weekdays: [String: Int] = [
-        "sun": 1, "sunday": 1, "mon": 2, "monday": 2, "tue": 3, "tues": 3, "tuesday": 3,
-        "wed": 4, "weds": 4, "wednesday": 4, "thu": 5, "thur": 5, "thurs": 5, "thursday": 5,
-        "fri": 6, "friday": 6, "sat": 7, "saturday": 7,
-    ]
-    /// "tuesdays": always a repeat.
-    static let pluralWeekdays: [String: Int] = [
-        "sundays": 1, "mondays": 2, "tuesdays": 3, "wednesdays": 4, "thursdays": 5, "fridays": 6, "saturdays": 7,
-    ]
-    static let workWeek: Set<Int> = [2, 3, 4, 5, 6]
-    static let saturday = 7
-    static let weekend = [7, 1]
-
-    /// "2nd Friday of every month".
-    static let ordinals: [String: Int] = [
-        "first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4,
-        "last": Recurrence.lastOrdinal,
-    ]
-
-    static let months: [String: Int] = [
-        "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3, "apr": 4, "april": 4,
-        "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7, "aug": 8, "august": 8,
-        "sep": 9, "sept": 9, "september": 9, "oct": 10, "october": 10, "nov": 11, "november": 11,
-        "dec": 12, "december": 12,
-    ]
-    /// Longest each month gets in any year, so Feb 29 is allowed and resolves to the next leap year.
-    static let daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-
-    static let minutesPerDay = 24 * 60
-    static let unitMinutes: [String: Int] = [
-        "m": 1, "min": 1, "mins": 1, "minute": 1, "minutes": 1,
-        "h": 60, "hr": 60, "hrs": 60, "hour": 60, "hours": 60,
-        "d": minutesPerDay, "day": minutesPerDay, "days": minutesPerDay,
-        "w": 7 * minutesPerDay, "wk": 7 * minutesPerDay, "wks": 7 * minutesPerDay,
-        "week": 7 * minutesPerDay, "weeks": 7 * minutesPerDay,
-    ]
-    static let unitDays: [String: Int] = ["day": 1, "days": 1, "week": 7, "weeks": 7]
-    static let monthUnits: Set<String> = ["month", "months"]
-
-    static let timeLeads: Set<String> = ["at", "from", "@"]
-    static let locationLeads: Set<String> = ["at", "@"]
-    static let dayLeads: Set<String> = ["on", "from", "starting"]
-    static let untilWords: Set<String> = ["until", "till", "til"]
-    static let rangeJoiners: Set<String> = untilWords.union(["-", "to"])
-    static let dayRangeJoiners: Set<String> = rangeJoiners.union(["through", "thru"])
-    /// "aug 9 - 18": joiners that let a bare number finish a range of days. "to 5" would read as a time.
-    static let dayNumberJoiners: Set<String> = ["-", "through", "thru"]
-    static let listJoiners: Set<String> = ["and", "&"]
-    static let alertWords: Set<String> = ["alert", "alarm", "reminder"]
-    static let beforeWords: Set<String> = ["before", "beforehand", "prior", "early", "ahead"]
-    static let tomorrowWords: Set<String> = ["tomorrow", "tmrw", "tmw", "tmr", "tom"]
-    static let oclockWords: Set<String> = ["o'clock", "oclock"]
-
-    static let dayparts: [String: Daypart] = [
-        "morning": .morning, "afternoon": .afternoon, "evening": .evening, "night": .night,
-    ]
-
-    /// "2027", or "27" in a slashed date.
-    static func year(_ word: some StringProtocol) -> Int? {
-        guard let match = String(word).wholeMatch(of: /(?:20)?(\d{2})/), let year = Int(match.1) else { return nil }
-        return 2000 + year
-    }
-
-    /// "3", "a", "an".
-    static func count(_ word: String) -> Int? {
-        word == "a" || word == "an" ? 1 : Int(word)
-    }
-
-    /// "3", "3rd", "21st".
-    static func dayOfMonth(_ word: String) -> Int? {
-        guard let match = word.wholeMatch(of: /(\d{1,2})(?:st|nd|rd|th)?/), let day = Int(match.1) else { return nil }
-        return day
-    }
-
-    static func isValid(month: Int, day: Int) -> Bool {
-        (1...12).contains(month) && (1...daysInMonth[month - 1]).contains(day)
-    }
-}
-
 // MARK: - Pieces
 
-private enum DayRef: Equatable {
+enum DayRef: Equatable {
     case today, tonight, tomorrow
     /// "fri": the coming Friday, or today while the time is still ahead.
     case weekday(Int)
@@ -166,7 +84,7 @@ private enum DayRef: Equatable {
 }
 
 /// "fri morning": a time of day when no clock time is typed, and a morning-or-evening hint when one is.
-private enum Daypart {
+enum Daypart {
     case morning, afternoon, evening, night
 
     var startMinute: Int {
@@ -182,7 +100,7 @@ private enum Daypart {
 }
 
 /// A time of day as written, before deciding morning or evening.
-private struct ClockTime {
+struct ClockTime {
     enum Meridiem { case am, pm }
 
     var hour: Int
@@ -814,99 +732,5 @@ private struct Found {
             if timeOfDay == nil { return recurrence == nil && lastDay != nil ? days.today : nil }
             return days.firstDay(where: isOpen)
         }
-    }
-}
-
-/// Calendar arithmetic relative to one moment.
-private struct DayMath {
-    let calendar: Calendar
-    let now: Date
-    let today: Date
-
-    static let quarterHour: TimeInterval = 15 * 60
-
-    init(calendar: Calendar, now: Date) {
-        self.calendar = calendar
-        self.now = now
-        today = calendar.startOfDay(for: now)
-    }
-
-    func weekday(of date: Date) -> Int {
-        calendar.component(.weekday, from: date)
-    }
-
-    func adding(days: Int, to date: Date) -> Date {
-        calendar.date(byAdding: .day, value: days, to: date) ?? date
-    }
-
-    func adding(minutes: Int, to date: Date) -> Date {
-        date.addingTimeInterval(TimeInterval(minutes * 60))
-    }
-
-    /// Wall-clock time on a day, so DST changes don't shift it.
-    func moment(_ day: Date, _ minuteOfDay: Int) -> Date {
-        calendar.date(bySettingHour: minuteOfDay / 60, minute: minuteOfDay % 60, second: 0, of: day)
-            ?? adding(minutes: minuteOfDay, to: day)
-    }
-
-    /// The first time of day at or after `start`, rolling to the next day if needed.
-    func moment(after start: Date, _ minuteOfDay: Int) -> Date {
-        let sameDay = moment(calendar.startOfDay(for: start), minuteOfDay)
-        return sameDay > start ? sameDay : adding(days: 1, to: sameDay)
-    }
-
-    static let twoMonths = 62
-
-    /// Searches a week ahead by default, which covers any weekday rule.
-    func firstDay(from base: Date? = nil, within dayCount: Int = 7, where matches: (Date) -> Bool) -> Date? {
-        (0...dayCount).lazy.map { adding(days: $0, to: base ?? today) }.first(where: matches)
-    }
-
-    /// The date a day reference means. Weekdays and month days are the first on or after `base`;
-    /// "tomorrow" and "in 3 days" always count from today.
-    func day(_ ref: DayRef, from base: Date, isOpen: (Date) -> Bool = { _ in true }) -> Date? {
-        switch ref {
-        case .today, .tonight: return today
-        case .tomorrow: return adding(days: 1, to: today)
-        case .daysAhead(let count): return adding(days: count, to: today)
-        case .monthsAhead(let count): return calendar.date(byAdding: .month, value: count, to: today)
-        case .weekday(let weekday): return firstDay(from: base) { self.weekday(of: $0) == weekday && isOpen($0) }
-        case .nextWeekday(let weekday): return inNextWeek(weekday)
-        case .monthDay(let month, let day): return next(DateComponents(month: month, day: day), from: base)
-        case .dayOfMonth(let day): return next(DateComponents(day: day), from: base)
-        case .date(let year, let month, let day):
-            return calendar.date(from: DateComponents(year: year, month: month, day: day))
-        }
-    }
-
-    /// Whether a date is the nth (or last) of its weekday in its month.
-    func `is`(_ date: Date, the ordinal: Int, _ weekday: Int) -> Bool {
-        guard self.weekday(of: date) == weekday else { return false }
-        if ordinal == Recurrence.lastOrdinal {
-            return !calendar.isDate(adding(days: 7, to: date), equalTo: date, toGranularity: .month)
-        }
-        return calendar.component(.weekdayOrdinal, from: date) == ordinal
-    }
-
-    func inNextWeek(_ weekday: Int) -> Date? {
-        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return nil }
-        let offset = (weekday - calendar.firstWeekday + 7) % 7
-        return adding(days: 7 + offset, to: thisWeek)
-    }
-
-    /// The next date matching a month and day, or a day of any month, `base` included.
-    func next(_ wanted: DateComponents, from base: Date) -> Date? {
-        if calendar.date(base, matchesComponents: wanted) { return base }
-        return calendar.nextDate(after: base, matching: wanted, matchingPolicy: .strict)
-    }
-
-    var nowToTheMinute: Date {
-        calendar.dateInterval(of: .minute, for: now)?.start ?? now
-    }
-
-    var nowRoundedUpToQuarterHour: Date {
-        let hourStart = calendar.dateInterval(of: .hour, for: now)?.start ?? now
-        let quarters = (now.timeIntervalSince(hourStart) / Self.quarterHour).rounded(.up)
-        return hourStart.addingTimeInterval(quarters * Self.quarterHour)
     }
 }
