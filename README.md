@@ -70,9 +70,9 @@ To try it without a calendar account, launch with the `-sample` argument (Edit S
 From the command line:
 
 ```bash
-# Mac: builds, then installs with SharedUI's install-mac-app. A running copy is never replaced: the build is staged
-# beside it and the app loads it by itself (LiveReload) once idle.
-scripts/install-mac
+# Mac: shared-ui's install script (its build step is scripts/install-mac.conf). A running copy is never quit or
+# replaced: the build is staged beside it and the app loads it by itself (LiveReload) once idle.
+scripts/install-mac [Release|Debug]
 
 # iPhone (find the id with `xcrun devicectl list devices`)
 xcodebuild -project Almanac.xcodeproj -scheme Almanac -configuration Release \
