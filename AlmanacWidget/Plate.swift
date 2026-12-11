@@ -1,63 +1,18 @@
 import AlmanacKit
 import SharedUI
 import SwiftUI
+import WidgetKit
 
-// The widget is the home-screen plate at a fixed size: its navy, brass and bone are the plate extras of SharedUI's
-// Almanac theme, and its type is a drawing's (sized to the plate), not a text role.
+// The widgets sit in SharedUI's WidgetFrame, which draws the element's ground, the frame and the mark. What's here is
+// the content under it: the event timeline in the plate's inks (PlateInk), its type a drawing's, not a text role.
 
-/// The "engraved plate" home-screen theme shared by the home-screen widgets: tokens, frame and the event timeline.
 enum Plate {
-    static let ink = SharedTheme.almanac.color(extra: "plateInk")
-    static let brass = SharedTheme.almanac.color(extra: "brass")
-    static let bone = SharedTheme.almanac.color(extra: "bone")
-    static let muted = SharedTheme.almanac.color(extra: "plateMuted")
-
-    /// Inset of the hairline frame from the widget edge.
-    static let inset: CGFloat = 7
-    /// Left edge of the text column.
-    static let leading: CGFloat = 20
+    /// Almanac's widgets are water: the frame's ring, sign and ground.
+    static let element = PlateElement.water
 
     static func serif(_ size: CGFloat, italic: Bool = false) -> Font {
         let font = Font.drawing(size: size, design: .serif)
         return italic ? font.italic() : font
-    }
-}
-
-/// Brass hairline rounded rectangle inset 7pt, with a dot on each side 23pt from the top and bottom.
-struct PlateFrame: View {
-    var body: some View {
-        GeometryReader { geo in
-            let size = geo.size
-            ZStack {
-                RoundedRectangle(cornerRadius: Radius.widgetInset)
-                    .inset(by: Plate.inset)
-                    .stroke(Plate.brass, lineWidth: 0.6)
-                    .opacity(0.55)
-                Path { path in
-                    for x in [Plate.inset, size.width - Plate.inset] {
-                        for y in [23, size.height - 23] {
-                            path.addEllipse(in: CGRect(x: x - 1.3, y: y - 1.3, width: 2.6, height: 2.6))
-                        }
-                    }
-                }
-                .fill(Plate.brass)
-            }
-        }
-    }
-}
-
-/// Small-caps label: system sans 8.5pt, uppercase, tracked, brass.
-struct Eyebrow<Content: View>: View {
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        HStack(spacing: 4) { content }
-            .font(.drawing(size: 8.5))
-            .tracking(1.8)
-            .textCase(.uppercase)
-            .foregroundStyle(Plate.brass)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
     }
 }
 
@@ -68,7 +23,7 @@ struct SectionLabel: View {
     var body: some View {
         Text(text)
             .font(Plate.serif(13, italic: true))
-            .foregroundStyle(Plate.muted)
+            .foregroundStyle(PlateInk.muted)
             .lineLimit(1)
     }
 }
@@ -88,7 +43,7 @@ struct EventTimeline: View {
             if lines.isEmpty {
                 Text(emptyText)
                     .font(Plate.serif(11, italic: true))
-                    .foregroundStyle(Plate.muted)
+                    .foregroundStyle(PlateInk.muted)
                     .lineLimit(1)
                     .padding(.leading, 18)
                     .padding(.top, 9)
@@ -117,14 +72,14 @@ struct EventTimeline: View {
                     path.move(to: CGPoint(x: x, y: 0))
                     path.addLine(to: CGPoint(x: x, y: bottom))
                 }
-                .stroke(Plate.brass, lineWidth: 0.8)
+                .stroke(PlateInk.brass, lineWidth: 0.8)
                 Path { path in
                     path.move(to: CGPoint(x: x, y: bottom))
                     path.addLine(to: CGPoint(x: x - 4, y: bottom + 6))
                     path.addLine(to: CGPoint(x: x + 4, y: bottom + 6))
                     path.closeSubpath()
                 }
-                .stroke(Plate.brass, style: StrokeStyle(lineWidth: 0.8, lineJoin: .miter))
+                .stroke(PlateInk.brass, style: StrokeStyle(lineWidth: 0.8, lineJoin: .miter))
             }
         }
     }
@@ -133,13 +88,16 @@ struct EventTimeline: View {
 /// One event: a node on the line, the start time in brass serif and the title under it in bone sans.
 private struct EventNode: View {
     let row: WidgetContent.Row
+    @Environment(\.widgetRenderingMode) private var mode
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
             ZStack {
-                Circle().fill(Plate.ink)
-                Circle().stroke(Plate.brass, lineWidth: 1)
-                Circle().fill(Plate.brass).frame(width: 2, height: 2)
+                // The ground hides the line behind the node; on a tinted home screen there's no ground and a fill
+                // would draw as a solid disc, so the node stays hollow there.
+                Circle().fill(mode == .fullColor ? Plate.element.ground.color : .clear)
+                Circle().stroke(PlateInk.brass, lineWidth: 1)
+                Circle().fill(PlateInk.brass).frame(width: 2, height: 2)
             }
             .frame(width: 6, height: 6)
             .frame(width: EventTimeline.lineX * 2)
@@ -147,10 +105,10 @@ private struct EventNode: View {
             .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] - 2 }
             VStack(alignment: .leading, spacing: -1) {
                 time
-                    .foregroundStyle(Plate.brass)
+                    .foregroundStyle(PlateInk.brass)
                 Text(row.title)
                     .font(.drawing(size: 10.5))
-                    .foregroundStyle(Plate.bone)
+                    .foregroundStyle(PlateInk.bone)
             }
             .lineLimit(1)
             .truncationMode(.tail)
@@ -179,7 +137,7 @@ private struct DayDivider: View {
     var body: some View {
         Text(text)
             .font(Plate.serif(10.5, italic: true))
-            .foregroundStyle(Plate.muted)
+            .foregroundStyle(PlateInk.muted)
             .lineLimit(1)
             .padding(.leading, EventTimeline.lineX * 2 + 2)
             .padding(.top, 1)
@@ -196,13 +154,13 @@ struct PlateDivider: View {
                     path.move(to: CGPoint(x: x, y: 0))
                     path.addLine(to: CGPoint(x: x, y: geo.size.height))
                 }
-                .stroke(Plate.brass.opacity(0.6), lineWidth: 0.6)
+                .stroke(PlateInk.brass.opacity(0.6), lineWidth: 0.6)
                 Path { path in
                     for y in [0, geo.size.height] {
                         path.addEllipse(in: CGRect(x: x - 1.3, y: y - 1.3, width: 2.6, height: 2.6))
                     }
                 }
-                .fill(Plate.brass)
+                .fill(PlateInk.brass)
             }
         }
         .frame(width: 3)

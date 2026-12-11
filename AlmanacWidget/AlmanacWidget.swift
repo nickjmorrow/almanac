@@ -35,50 +35,53 @@ struct TodayWidgetView: View {
     var body: some View {
         let content = entry.content
         let image = entry.cardID.flatMap(cardImage)
-        HStack(spacing: 0) {
-            if let image {
-                image.resizable().scaledToFill()
-                    .frame(width: 71, height: 126)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
-                        .stroke(Plate.brass.opacity(0.55), lineWidth: 0.6))
-                    .padding(.leading, 17)
-                PlateDivider()
-                    .padding(.vertical, 23)
-                    .padding(.horizontal, 9)
+        // The column frame: the card and the day's heading are headings of their own, so the mark stands alone.
+        WidgetFrame(element: Plate.element, icon: Image("Plate"), size: .medium) {
+            HStack(spacing: 0) {
+                if let image {
+                    image.resizable().widgetAccentedRenderingMode(.accentedDesaturated).scaledToFill()
+                        .frame(width: 71, height: 126)
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
+                            .stroke(PlateInk.brass.opacity(0.55), lineWidth: 0.6))
+                    PlateDivider()
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 8)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    header(content, showCardName: image == nil)
+                    SectionLabel(text: content.heading).padding(.top, PlateMetrics.labelGap)
+                    EventTimeline(lines: content.timelineLines(maxEvents: 3))
+                        .padding(.top, PlateMetrics.timelineGap)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Eyebrow { header(content, showCardName: image == nil) }
-                SectionLabel(text: content.heading).padding(.top, PlateMetrics.labelGap)
-                EventTimeline(lines: content.timelineLines(maxEvents: 3))
-                    .padding(.top, PlateMetrics.timelineGap)
-            }
-            .padding(.leading, image == nil ? Plate.leading : 4)
-            .padding(.trailing, 14)
-            .padding(.top, PlateMetrics.top)
-            .padding(.bottom, PlateMetrics.bottom)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(PlateFrame())
-        .containerBackground(Plate.ink, for: .widget)
         .widgetURL(URL(string: "almanac://today"))
         .themeOnly(.almanac)
     }
 
-    @ViewBuilder
+    /// The day in the frame's eyebrow, then the weather, the moon and (with no card shown) the card's name.
     private func header(_ content: WidgetContent, showCardName: Bool) -> some View {
-        Text(content.dayLabel)
-        if let symbol = content.weatherSymbol, let temps = content.temperatures {
-            Text("·")
-            Image(systemName: symbol)
-            Text(temps).monospacedDigit()
-        }
-        Text("·")
-        Image(systemName: content.moonSymbol)
-        if showCardName, let card = content.cardName {
-            Text("·")
-            Text(card)
+        HStack(spacing: 4) {
+            WidgetEyebrow(content.dayLabel).fixedSize()
+            HStack(spacing: 4) {
+                if let symbol = content.weatherSymbol, let temps = content.temperatures {
+                    Text("·")
+                    Image(systemName: symbol)
+                    Text(temps).monospacedDigit()
+                }
+                Text("·")
+                Image(systemName: content.moonSymbol)
+                if showCardName, let card = content.cardName {
+                    Text("·")
+                    Text(card).textCase(.uppercase).tracking(1.8)
+                }
+            }
+            .font(.drawing(size: 8.5))
+            .foregroundStyle(PlateInk.brass)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
         }
     }
 
@@ -104,36 +107,28 @@ struct TodayWidget: Widget {
     }
 }
 
-/// Small: just what's coming up, hung off a brass timeline.
+/// Small: just what's coming up, hung off a brass timeline, under the day in the frame's eyebrow.
 struct NextWidgetView: View {
     let entry: TodayEntry
 
     var body: some View {
         let content = entry.content
-        VStack(alignment: .leading, spacing: 0) {
-            Eyebrow { Text(content.dayLabel) }
-            SectionLabel(text: content.heading).padding(.top, PlateMetrics.labelGap)
-            EventTimeline(lines: content.timelineLines(maxEvents: 3))
-                .padding(.top, PlateMetrics.timelineGap)
+        WidgetFrame(content.dayLabel, element: Plate.element, icon: Image("Plate"), size: .small) {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionLabel(text: content.heading)
+                EventTimeline(lines: content.timelineLines(maxEvents: 3))
+                    .padding(.top, PlateMetrics.timelineGap)
+            }
         }
-        .padding(.leading, Plate.leading)
-        .padding(.trailing, 12)
-        .padding(.top, PlateMetrics.top)
-        .padding(.bottom, PlateMetrics.bottom)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(PlateFrame())
-        .containerBackground(Plate.ink, for: .widget)
         .widgetURL(URL(string: "almanac://today"))
         .themeOnly(.almanac)
     }
 }
 
-/// Vertical rhythm from the mockup (158pt tall): eyebrow baseline 30, label baseline 46, line 56 to 144.
+/// Gaps inside the content, under the frame's mark and eyebrow (the frame sets the insets).
 enum PlateMetrics {
-    static let top: CGFloat = 22
     static let labelGap: CGFloat = 2
     static let timelineGap: CGFloat = 6
-    static let bottom: CGFloat = 14
 }
 
 struct NextWidget: Widget {
