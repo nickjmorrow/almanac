@@ -33,6 +33,14 @@ public enum ColorEngine {
 
     public static func decide(_ e: CalEvent, cache: AlmanacCache) -> ColorDecision {
         let calendarHex = cache.calendars.first { $0.id == e.calendarId }?.colorHex ?? googlePalette["8"]!
+        // A work event is Work, whatever color it was given at work; only a pick made in Almanac changes it.
+        if cache.isWork(e) {
+            if let picked = category(cache.overrides[seriesId(e)], cache: cache) {
+                return ColorDecision(categoryId: picked.id, hex: hex(picked, cache: cache), source: .override)
+            }
+            let work = category(AlmanacCache.workCategory.id, cache: cache) ?? AlmanacCache.workCategory
+            return ColorDecision(categoryId: work.id, hex: hex(work, cache: cache), source: .calendar)
+        }
         if let colorId = e.colorId {
             let category = cache.categories.first { $0.colorId == colorId }
             return ColorDecision(categoryId: category?.id, hex: hex(colorId, cache: cache) ?? calendarHex, source: .google)
@@ -56,6 +64,7 @@ public enum ColorEngine {
     public static func needsClassification(_ cache: AlmanacCache) -> [CalEvent] {
         cache.events.filter { e in
             !cache.hiddenCalendarIds.contains(e.calendarId)
+                && !cache.isWork(e)
                 && cache.pinnedCalendars[e.calendarId] == nil
                 && e.colorId == nil
                 && cache.overrides[seriesId(e)] == nil

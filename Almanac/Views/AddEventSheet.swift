@@ -69,7 +69,7 @@ struct AddEventSheet: View {
 
     private func save(_ parsed: ParsedEvent) {
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        ParseLog.record(text, parsed: parsed, outcome: .saved, usedDraggedSlot: slot != nil)
+        if !isForWork(parsed) { ParseLog.record(text, parsed: parsed, outcome: .saved, usedDraggedSlot: slot != nil) }
         text = ""
         dismiss()
         Task { await model.add(parsed) }
@@ -79,7 +79,12 @@ struct AddEventSheet: View {
     private func logAbandonedText() {
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         let parsed = applySlot(to: EventParser.parse(text, now: .now))
-        ParseLog.record(text, parsed: parsed, outcome: .abandoned, usedDraggedSlot: slot != nil)
+        if !isForWork(parsed) { ParseLog.record(text, parsed: parsed, outcome: .abandoned, usedDraggedSlot: slot != nil) }
+    }
+
+    /// Text aimed at a work calendar is never written to the parse log.
+    private func isForWork(_ parsed: ParsedEvent) -> Bool {
+        model.calendarFor(hint: parsed.calendarHint).map { model.cache.isWork(calendarId: $0.id) } ?? false
     }
 }
 

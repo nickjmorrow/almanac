@@ -43,7 +43,7 @@ public enum WidgetModel {
         let today = calendar.startOfDay(for: now)
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
 
-        let visible = cache.events.filter { !cache.hiddenCalendarIds.contains($0.calendarId) }
+        let visible = cache.visibleEvents(on: .widgets)
         let upcoming = visible.filter { $0.end > now }
             .sorted { order($0, $1, today: today, calendar: calendar) }
         let shown = Array(upcoming.prefix(maxRows))

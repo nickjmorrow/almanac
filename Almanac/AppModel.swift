@@ -17,6 +17,8 @@ final class AppModel {
     private var storeChanges = 0
     /// A short error shown over the week view; cleared on the next success.
     var banner: String?
+    /// The view on screen; work events show or not per view (Settings → Work).
+    var surface: EventSurface = .week
     private(set) var hasCalendarAccess = false
     private(set) var accessDenied = false
     let isSample: Bool
@@ -288,12 +290,19 @@ final class AppModel {
         cache.eventColors[id] ?? ColorEngine.googlePalette[id] ?? "#888888"
     }
 
+    /// Every repeating event on a shown calendar, work included whatever the view.
     var repeatingSeries: [RepeatingSeries] {
-        Series.all(in: visibleEvents)
+        Series.all(in: cache.events.filter { !cache.hiddenCalendarIds.contains($0.calendarId) })
     }
 
     var visibleEvents: [CalEvent] {
-        cache.events.filter { !cache.hiddenCalendarIds.contains($0.calendarId) }
+        cache.visibleEvents(on: surface)
+    }
+
+    /// Marks a calendar as work or not; both devices keep their own marks, as with each calendar's coloring.
+    func setWork(_ isWork: Bool, calendarId: String) {
+        cache.setWork(isWork, calendarId: calendarId)
+        saveColoring()
     }
 
     func events(on day: Date) -> [CalEvent] {
@@ -337,9 +346,11 @@ final class AppModel {
             return match
         }
         if let chosen = writable.first(where: { $0.id == cache.defaultCalendarId }) { return chosen }
+        // Almanac never picks a work calendar by itself: it only gets a new event when named or chosen.
+        let personal = writable.filter { !cache.isWork(calendarId: $0.id) }
         let eventCounts = Dictionary(grouping: cache.events, by: \.calendarId).mapValues(\.count)
-        let google = writable.filter { EventKitMapping.isGoogleAccount($0.account) }
-        return google.max { (eventCounts[$0.id] ?? 0) < (eventCounts[$1.id] ?? 0) } ?? writable.first
+        let google = personal.filter { EventKitMapping.isGoogleAccount($0.account) }
+        return google.max { (eventCounts[$0.id] ?? 0) < (eventCounts[$1.id] ?? 0) } ?? personal.first
     }
 
     private static func nextWholeHour() -> Date {

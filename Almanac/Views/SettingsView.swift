@@ -14,6 +14,8 @@ struct SettingsView: View {
         ("7", "Peacock"), ("8", "Graphite"), ("9", "Blueberry"), ("10", "Basil"), ("11", "Tomato"),
     ]
     private static let autoColor = "auto"
+    /// The coloring choice that marks a calendar as work; not a category id ("work" is the Work category).
+    private static let workCalendar = "work-calendar"
     private static let swatchSize: CGFloat = 18
 
     var body: some View {
@@ -22,6 +24,7 @@ struct SettingsView: View {
                 Group {
                     accessSection
                     calendarsSection
+                    if !model.cache.workCalendarIds.isEmpty { workSection }
                     repeatingSection
                     categoriesSection
                     claudeSection
@@ -80,7 +83,8 @@ struct SettingsView: View {
                         OptionMark(image: nil, color: Color.stored(calendar.colorHex))
                     }
                     PickerRow("Coloring", selection: pinBinding(calendar.id),
-                              options: [Self.autoColor, ""] + model.cache.categories.map(\.id), name: coloringName)
+                              options: [Self.autoColor, "", Self.workCalendar] + model.cache.categories.map(\.id),
+                              name: coloringName)
                         .compact()
                 }
             }
@@ -185,14 +189,41 @@ struct SettingsView: View {
         switch pin {
         case Self.autoColor: "Auto-color with Claude"
         case "": "Keep calendar color"
+        case Self.workCalendar: "Work calendar"
         default: model.cache.categories.first { $0.id == pin }.map { "Always \($0.name)" } ?? pin
         }
     }
 
     private func pinBinding(_ id: String) -> Binding<String> {
         Binding(
-            get: { model.cache.pinnedCalendars[id] ?? Self.autoColor },
-            set: { model.cache.pinnedCalendars[id] = $0 == Self.autoColor ? nil : $0 }
+            get: { model.cache.isWork(calendarId: id) ? Self.workCalendar : model.cache.pinnedCalendars[id] ?? Self.autoColor },
+            set: { pin in
+                if pin == Self.workCalendar {
+                    model.setWork(true, calendarId: id)
+                } else {
+                    if model.cache.isWork(calendarId: id) { model.setWork(false, calendarId: id) }
+                    model.cache.pinnedCalendars[id] = pin == Self.autoColor ? nil : pin
+                }
+            }
         )
+    }
+
+    /// Where a work calendar's events show: each view and the widgets.
+    private var workSection: some View {
+        Section {
+            ForEach(EventSurface.allCases, id: \.self) { surface in
+                ToggleRow(surface.name, isOn: Binding(
+                    get: { !model.cache.workHiddenIn.contains(surface) },
+                    set: { shown in
+                        if shown { model.cache.workHiddenIn.remove(surface) } else { model.cache.workHiddenIn.insert(surface) }
+                        model.save()
+                    }
+                ))
+            }
+        } header: {
+            Text("Work events")
+        } footer: {
+            Text("A work calendar is colored Work, is never sent to Claude, and only gets a new event when you pick it.")
+        }
     }
 }

@@ -90,8 +90,7 @@ public struct EventCategory: Codable, Hashable, Identifiable, Sendable {
                       details: "Friends, hangs, dinners and drinks, trivia, concerts, festivals, parties, birthdays, dates, movies, calls with family."),
         EventCategory(id: "professional", name: "Professional", colorId: "5",
                       details: "Interviews, networking, conferences, career and job-search events."),
-        EventCategory(id: "work", name: "Work", colorId: "8",
-                      details: "Company events like offsites, and anything from a work calendar."),
+        AlmanacCache.workCategory,
         EventCategory(id: "health", name: "Health", colorId: "7",
                       details: "Medical appointments, fitness classes, wellness and self-care."),
     ]
@@ -164,6 +163,9 @@ public struct AlmanacCache: Codable, Sendable {
     public var forecast: [DayForecast] = []
     public var forecastFetched: Date?
     public var tarotDraws: [TarotDraw] = []
+    /// Optional on disk, so a cache written before work calendars still decodes (see `workCalendarIds`).
+    var storedWorkCalendarIds: Set<String>?
+    var storedWorkHiddenIn: Set<String>?
 
     public init() {}
 }

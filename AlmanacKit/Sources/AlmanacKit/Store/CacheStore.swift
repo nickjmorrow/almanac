@@ -52,7 +52,9 @@ extension AlmanacCache {
         let known = Set(calendars.map(\.id))
         let hasGoogle = fresh.contains { EventKitMapping.isGoogleAccount($0.account) }
         for calendar in fresh where !known.contains(calendar.id) {
-            if Self.timeOffCalendarNames.contains(calendar.name) {
+            // A calendar shared in read-only (a work calendar, usually) keeps its own color until the user
+            // picks otherwise, so its events never reach Claude before it can be marked as work.
+            if Self.timeOffCalendarNames.contains(calendar.name) || (!calendar.canWrite && !calendar.isPrimary) {
                 pinnedCalendars[calendar.id] = ""
             }
             if hasGoogle && !EventKitMapping.isGoogleAccount(calendar.account) {

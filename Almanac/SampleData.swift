@@ -16,6 +16,8 @@ enum SampleData {
         cache.calendars = [
             CalendarInfo(id: "personal", name: "Personal", colorHex: "#C2A453", defaultReminders: [30], isPrimary: true),
             CalendarInfo(id: "vacation", name: "Vacation", colorHex: "#4F8A8B"),
+            // A work calendar shared to the personal account: read-only, marked as work below.
+            CalendarInfo(id: "work", name: "Work", colorHex: "#7986CB", canWrite: false),
         ]
         cache.pinnedCalendars = ["vacation": ""]
         cache.events = [
@@ -34,6 +36,12 @@ enum SampleData {
                      notes: "Join with Google Meet: https://meet.google.com/abc-defg-hij",
                      start: at(1, 14), end: at(1, 15), colorId: "5"),
         ]
+        cache.events += [
+            CalEvent(id: "w1", calendarId: "work", title: "Team standup", start: at(0, 11), end: at(0, 11, 15)),
+            CalEvent(id: "w2", calendarId: "work", title: "Roadmap review", start: at(0, 14), end: at(0, 15)),
+            CalEvent(id: "w3", calendarId: "work", title: "Team standup", start: at(1, 11), end: at(1, 11, 15)),
+        ]
+        cache.setWork(true, calendarId: "work")
         // Repeating series for the Repeating Events screen, from a month back to three ahead.
         func series(_ id: String, _ title: String, _ recurrence: Recurrence, from first: Int, hour: Int, colorId: String) -> [CalEvent] {
             let step = switch recurrence.pattern {

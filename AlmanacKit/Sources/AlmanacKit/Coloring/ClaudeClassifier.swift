@@ -59,6 +59,8 @@ public struct ClaudeClassifier: Sendable {
     /// Classifies `events` in batches of 40, one prompt line per series; answers fan out to every instance.
     /// Events Claude skipped are left out, so they're retried next sync.
     public func classify(_ events: [CalEvent], cache: AlmanacCache) async throws -> [String: String?] {
+        // Work events are never sent, whatever the caller passes.
+        let events = events.filter { !cache.isWork($0) }
         // One representative per series and key, so 57 weekly instances cost one line.
         var groups: [String: [CalEvent]] = [:]
         var representatives: [CalEvent] = []
@@ -91,7 +93,8 @@ public struct ClaudeClassifier: Sendable {
     static func examples(_ cache: AlmanacCache) -> [(title: String, categoryId: String)] {
         var titles: Set<String> = []
         var examples: [(title: String, categoryId: String)] = []
-        for e in cache.events.sorted(by: { $0.start > $1.start }) where examples.count < exampleLimit {
+        // Work events never leave the device, not even as examples.
+        for e in cache.events.sorted(by: { $0.start > $1.start }) where examples.count < exampleLimit && !cache.isWork(e) {
             let decision = ColorEngine.decide(e, cache: cache)
             guard decision.source == .google || decision.source == .override, let categoryId = decision.categoryId,
                   titles.insert(e.title).inserted else { continue }

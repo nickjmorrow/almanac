@@ -77,6 +77,7 @@ struct RootView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .newEvent)) { _ in showingAdd = true }
+        .onChange(of: shownMode, initial: true) { _, shown in model.surface = EventSurface(rawValue: shown.rawValue) ?? .week }
         .focusedSceneValue(\.calendarActions, isModal ? nil : CalendarActions(
             modes: pickerModes, mode: shownMode, show: { switchTo($0) }, step: step, today: goToToday,
             settings: { showingSettings = true }
