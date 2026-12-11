@@ -35,12 +35,12 @@ struct TodayWidgetView: View {
     var body: some View {
         let content = entry.content
         let image = entry.cardID.flatMap(cardImage)
-        // The column frame: the card and the day's heading are headings of their own, so the mark stands alone.
-        WidgetFrame(element: Plate.element, icon: Image("Plate"), size: .medium) {
+        // No eyebrow: the card and the day's heading are headings of their own, and the content has the whole plate.
+        WidgetFrame(element: Plate.element, size: .medium) {
             HStack(spacing: 0) {
                 if let image {
                     image.resizable().widgetAccentedRenderingMode(.accentedDesaturated).scaledToFill()
-                        .frame(width: 71, height: 126)
+                        .frame(width: 69, height: 123)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
                             .stroke(PlateInk.brass.opacity(0.55), lineWidth: 0.6))
@@ -113,7 +113,7 @@ struct NextWidgetView: View {
 
     var body: some View {
         let content = entry.content
-        WidgetFrame(content.dayLabel, element: Plate.element, icon: Image("Plate"), size: .small) {
+        WidgetFrame(content.dayLabel, element: Plate.element, size: .small) {
             VStack(alignment: .leading, spacing: 0) {
                 SectionLabel(text: content.heading)
                 EventTimeline(lines: content.timelineLines(maxEvents: 3))
@@ -125,7 +125,7 @@ struct NextWidgetView: View {
     }
 }
 
-/// Gaps inside the content, under the frame's mark and eyebrow (the frame sets the insets).
+/// Gaps inside the content, under the frame's eyebrow (the frame sets the insets).
 enum PlateMetrics {
     static let labelGap: CGFloat = 2
     static let timelineGap: CGFloat = 6

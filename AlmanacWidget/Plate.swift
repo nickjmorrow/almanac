@@ -3,7 +3,7 @@ import SharedUI
 import SwiftUI
 import WidgetKit
 
-// The widgets sit in SharedUI's WidgetFrame, which draws the element's ground, the frame and the mark. What's here is
+// The widgets sit in SharedUI's WidgetFrame, which draws the element's ground, the frame and the element's sign. What's here is
 // the content under it: the event timeline in the plate's inks (PlateInk), its type a drawing's, not a text role.
 
 enum Plate {
