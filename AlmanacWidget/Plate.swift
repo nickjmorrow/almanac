@@ -125,12 +125,10 @@ private struct EventNode: View {
                 time
                     .foregroundStyle(PlateInk.brass)
                     .lineLimit(1)
-                // A long title wraps to a second line; the stack drops later events to make room.
+                // No line limit: the stack gives the title the height it can spare, and it ends in "…" there.
                 Text(row.title)
                     .font(.drawing(size: 10.5))
                     .foregroundStyle(PlateInk.bone)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .truncationMode(.tail)
         }
@@ -238,9 +236,10 @@ struct MoreCount: LayoutValueKey {
     static let defaultValue = 0
 }
 
-/// Stacks lines top-down and leaves out whatever doesn't fully fit, so the list fills any widget size.
-/// A day label is only shown when the event under it fits too. When some of the heading day's events are left out,
-/// the "and N more" line for that count goes last, and lines come off the end until it fits.
+/// Stacks lines top-down and fills any widget size. First it fits as many lines as it can with each event's title on
+/// one line; a day label is only shown when the event under it fits too. When some of the heading day's events are left
+/// out, the "and N more" line for that count goes last, and lines come off the end until it fits. Then the height left
+/// over goes to the shown titles in order, each wrapping as far as it needs before it ends in "…".
 struct FittingStack: Layout {
     var spacing: CGFloat
     /// Every upcoming event on the heading's day, shown or not.
@@ -251,48 +250,66 @@ struct FittingStack: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let width = bounds.width
         let lines = subviews.indices.filter { subviews[$0][MoreCount.self] == 0 }
-        let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)) }
-        // Whatever the shown events, the "more" lines all have the same height.
-        let moreHeight = subviews.indices.first { subviews[$0][MoreCount.self] > 0 }.map { sizes[$0].height } ?? 0
+        // Each line at its smallest (a title on one line) and at its full height (the whole title).
+        let least = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: 0)).height }
+        let full = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+        // Whatever the count, the "more" lines all have the same height.
+        let moreHeight = subviews.indices.first { subviews[$0][MoreCount.self] > 0 }.map { least[$0] } ?? 0
 
-        // The lines that fit, top-down.
+        // The lines that fit at their smallest, top-down.
         var shown: [Int] = []
         var y = bounds.minY
         for (position, index) in lines.enumerated() {
-            var needed = sizes[index].height
+            var needed = least[index]
             if subviews[index][IsDayLabel.self], position + 1 < lines.count {
-                needed += spacing + sizes[lines[position + 1]].height
+                needed += spacing + least[lines[position + 1]]
             }
             guard y + needed <= bounds.maxY else { break }
             shown.append(index)
-            y += sizes[index].height + spacing
+            y += least[index] + spacing
         }
         func hidden() -> Int { max(firstDayCount - shown.count { subviews[$0][IsFirstDayEvent.self] }, 0) }
         // Room for "and N more" when any of the day's events is left out: take lines off the end, but always keep
         // the first event.
         while hidden() > 0, y + moreHeight > bounds.maxY, shown.count > 1, let last = shown.popLast() {
-            y -= sizes[last].height + spacing
+            y -= least[last] + spacing
             if let label = shown.last, subviews[label][IsDayLabel.self] {
                 shown.removeLast()
-                y -= sizes[label].height + spacing
+                y -= least[label] + spacing
             }
         }
         let left = hidden()
+        let showsMore = left > 0 && !shown.isEmpty && y + moreHeight <= bounds.maxY
+
+        // The height left over goes to the titles in order: each as many more lines as fit.
+        // `y` ends with a gap that only counts when "and N more" follows.
+        var spare = bounds.maxY - y - (showsMore ? moreHeight : -spacing)
+        var heights: [Int: CGFloat] = [:]
+        for index in shown {
+            var height = least[index]
+            if spare > 0, full[index] > least[index] {
+                let offered = min(full[index], least[index] + spare)
+                // Never more than offered, so a rounded-up line can't push what's below past the edge.
+                let measured = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: offered)).height
+                height = min(max(measured, least[index]), offered)
+                spare -= height - least[index]
+            }
+            heights[index] = height
+        }
 
         var top = bounds.minY
         for index in subviews.indices {
             let count = subviews[index][MoreCount.self]
-            // With no room left under the first event, "and N more" is left out rather than drawn over the edge.
-            let isShown = count == 0 ? shown.contains(index) : count == left && !shown.isEmpty && top + sizes[index].height <= bounds.maxY
-            guard isShown else {
+            let height = count == 0 ? heights[index] : (showsMore && count == left ? moreHeight : nil)
+            guard let height else {
                 // Out of the way; the widget clips it.
                 subviews[index].place(at: CGPoint(x: bounds.minX, y: bounds.maxY + 1_000), proposal: .zero)
                 continue
             }
-            subviews[index].place(at: CGPoint(x: bounds.minX, y: top),
-                                  proposal: ProposedViewSize(width: bounds.width, height: sizes[index].height))
-            top += sizes[index].height + spacing
+            subviews[index].place(at: CGPoint(x: bounds.minX, y: top), proposal: ProposedViewSize(width: width, height: height))
+            top += height + spacing
         }
     }
 }
