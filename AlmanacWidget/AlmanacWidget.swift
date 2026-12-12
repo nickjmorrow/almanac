@@ -51,7 +51,7 @@ struct TodayWidgetView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header(content, showCardName: image == nil)
                     SectionLabel(text: content.heading).padding(.top, PlateMetrics.labelGap)
-                    EventTimeline(lines: content.timelineLines(maxEvents: 3))
+                    EventTimeline(lines: content.timelineLines(maxEvents: 3), firstDayCount: content.firstDayCount)
                         .padding(.top, PlateMetrics.timelineGap)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -116,7 +116,7 @@ struct NextWidgetView: View {
         WidgetFrame(content.dayLabel, element: Plate.element, size: .small) {
             VStack(alignment: .leading, spacing: 0) {
                 SectionLabel(text: content.heading)
-                EventTimeline(lines: content.timelineLines(maxEvents: 3))
+                EventTimeline(lines: content.timelineLines(maxEvents: 3), firstDayCount: content.firstDayCount)
                     .padding(.top, PlateMetrics.timelineGap)
             }
         }

@@ -25,6 +25,8 @@ public struct WidgetContent: Sendable {
     public var cardName: String?
     /// Upcoming events in order, today's first.
     public var rows: [Row]
+    /// Every upcoming event on the first row's day, including any past what `rows` holds: the "and N more" count.
+    public var firstDayCount = 0
     public var reloadAt: Date
 
     /// The rows with a label line before each later day's first event.
@@ -81,6 +83,10 @@ public enum WidgetModel {
             moonSymbol: MoonPhase.on(now, calendar: calendar).symbol,
             cardName: draw.flatMap { TarotDeck.card($0.cardID)?.name },
             rows: rows,
+            firstDayCount: upcoming.prefix { event in
+                shown.first.map { shownDay($0, today: today, calendar: calendar) == shownDay(event, today: today, calendar: calendar) }
+                    ?? false
+            }.count,
             reloadAt: reloadAt
         )
     }

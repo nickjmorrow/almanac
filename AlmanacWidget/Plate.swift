@@ -32,6 +32,8 @@ struct SectionLabel: View {
 struct EventTimeline: View {
     /// Lines below the section label (the heading's own day label already left out).
     let lines: [WidgetContent.Line]
+    /// Every upcoming event on the heading's day, shown or not; those left out are counted in "and N more".
+    var firstDayCount = 0
     var emptyText = "Nothing coming up"
 
     /// Center of the line from the timeline's left edge (x 28 in the mockup, text column at 20).
@@ -48,19 +50,35 @@ struct EventTimeline: View {
                     .padding(.leading, 18)
                     .padding(.top, 9)
             } else {
-                FittingStack(spacing: 2) {
+                FittingStack(spacing: 2, firstDayCount: firstDayCount) {
                     ForEach(lines, id: \.self) { line in
                         switch line {
                         case .day(let label):
                             DayDivider(text: label).layoutValue(key: IsDayLabel.self, value: true)
                         case .event(let row):
-                            EventNode(row: row)
+                            EventNode(row: row).layoutValue(key: IsFirstDayEvent.self, value: firstDayRows.contains(row))
                         }
+                    }
+                    // One "and N more" per count the stack can leave out; it shows the one that matches.
+                    ForEach(moreCounts, id: \.self) { count in
+                        MoreLine(count: count).layoutValue(key: MoreCount.self, value: count)
                     }
                 }
                 .padding(.top, 2)
             }
         }
+    }
+
+    /// The heading day's events: every line before the first day label.
+    private var firstDayRows: Set<WidgetContent.Row> {
+        let firstLabel = lines.firstIndex { if case .day = $0 { true } else { false } } ?? lines.endIndex
+        return Set(lines[..<firstLabel].compactMap { if case .event(let row) = $0 { row } else { nil } })
+    }
+
+    /// The counts "and N more" can show: the day's events past those in `lines`, up to all but the first.
+    private var moreCounts: [Int] {
+        let fewest = max(firstDayCount - firstDayRows.count, 1)
+        return fewest < firstDayCount ? Array(fewest..<firstDayCount) : []
     }
 
     private var spine: some View {
@@ -106,11 +124,14 @@ private struct EventNode: View {
             VStack(alignment: .leading, spacing: -1) {
                 time
                     .foregroundStyle(PlateInk.brass)
+                    .lineLimit(1)
+                // A long title wraps to a second line; the stack drops later events to make room.
                 Text(row.title)
                     .font(.drawing(size: 10.5))
                     .foregroundStyle(PlateInk.bone)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .lineLimit(1)
             .truncationMode(.tail)
         }
     }
@@ -141,6 +162,19 @@ private struct DayDivider: View {
             .lineLimit(1)
             .padding(.leading, EventTimeline.lineX * 2 + 2)
             .padding(.top, 1)
+    }
+}
+
+/// "and 2 more" under the last event that fits, beside the line.
+private struct MoreLine: View {
+    let count: Int
+
+    var body: some View {
+        Text("and \(count) more")
+            .font(Plate.serif(10, italic: true))
+            .foregroundStyle(PlateInk.muted)
+            .lineLimit(1)
+            .padding(.leading, EventTimeline.lineX * 2 + 2)
     }
 }
 
@@ -195,33 +229,70 @@ struct IsDayLabel: LayoutValueKey {
     static let defaultValue = false
 }
 
+struct IsFirstDayEvent: LayoutValueKey {
+    static let defaultValue = false
+}
+
+/// On an "and N more" line: its N. Zero on every other line.
+struct MoreCount: LayoutValueKey {
+    static let defaultValue = 0
+}
+
 /// Stacks lines top-down and leaves out whatever doesn't fully fit, so the list fills any widget size.
-/// A day label is only shown when the event under it fits too.
+/// A day label is only shown when the event under it fits too. When some of the heading day's events are left out,
+/// the "and N more" line for that count goes last, and lines come off the end until it fits.
 struct FittingStack: Layout {
     var spacing: CGFloat
+    /// Every upcoming event on the heading's day, shown or not.
+    var firstDayCount = 0
 
     func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let lines = subviews.indices.filter { subviews[$0][MoreCount.self] == 0 }
         let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)) }
+        // Whatever the shown events, the "more" lines all have the same height.
+        let moreHeight = subviews.indices.first { subviews[$0][MoreCount.self] > 0 }.map { sizes[$0].height } ?? 0
+
+        // The lines that fit, top-down.
+        var shown: [Int] = []
         var y = bounds.minY
-        var isFull = false
-        for index in subviews.indices {
+        for (position, index) in lines.enumerated() {
             var needed = sizes[index].height
-            if subviews[index][IsDayLabel.self], index + 1 < subviews.count {
-                needed += spacing + sizes[index + 1].height
+            if subviews[index][IsDayLabel.self], position + 1 < lines.count {
+                needed += spacing + sizes[lines[position + 1]].height
             }
-            if isFull || y + needed > bounds.maxY {
-                isFull = true
+            guard y + needed <= bounds.maxY else { break }
+            shown.append(index)
+            y += sizes[index].height + spacing
+        }
+        func hidden() -> Int { max(firstDayCount - shown.count { subviews[$0][IsFirstDayEvent.self] }, 0) }
+        // Room for "and N more" when any of the day's events is left out: take lines off the end, but always keep
+        // the first event.
+        while hidden() > 0, y + moreHeight > bounds.maxY, shown.count > 1, let last = shown.popLast() {
+            y -= sizes[last].height + spacing
+            if let label = shown.last, subviews[label][IsDayLabel.self] {
+                shown.removeLast()
+                y -= sizes[label].height + spacing
+            }
+        }
+        let left = hidden()
+
+        var top = bounds.minY
+        for index in subviews.indices {
+            let count = subviews[index][MoreCount.self]
+            // With no room left under the first event, "and N more" is left out rather than drawn over the edge.
+            let isShown = count == 0 ? shown.contains(index) : count == left && !shown.isEmpty && top + sizes[index].height <= bounds.maxY
+            guard isShown else {
                 // Out of the way; the widget clips it.
                 subviews[index].place(at: CGPoint(x: bounds.minX, y: bounds.maxY + 1_000), proposal: .zero)
                 continue
             }
-            subviews[index].place(at: CGPoint(x: bounds.minX, y: y),
+            subviews[index].place(at: CGPoint(x: bounds.minX, y: top),
                                   proposal: ProposedViewSize(width: bounds.width, height: sizes[index].height))
-            y += sizes[index].height + spacing
+            top += sizes[index].height + spacing
         }
     }
 }

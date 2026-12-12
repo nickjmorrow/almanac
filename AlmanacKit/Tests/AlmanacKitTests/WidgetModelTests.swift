@@ -83,6 +83,15 @@ private func event(_ id: String, _ start: Date, _ end: Date, colorId: String? = 
     let events = (0..<12).map { event("e\($0)", at(0, 11) + Double($0) * 60, at(0, 12)) }
     let content = WidgetModel.entry(cache: cache(events), now: at(0, 10), calendar: local)
     #expect(content.rows.count == 8)
+    // "and N more" counts the whole day, past the rows kept.
+    #expect(content.firstDayCount == 12)
+}
+
+@Test func firstDayCountIsTheHeadingDayOnly() {
+    let events = [event("a", at(0, 11), at(0, 12)), event("b", at(0, 14), at(0, 15)), event("c", at(1, 9), at(1, 10))]
+    #expect(WidgetModel.entry(cache: cache(events), now: at(0, 10), calendar: local).firstDayCount == 2)
+    // With nothing left today, the heading is tomorrow and so is the count.
+    #expect(WidgetModel.entry(cache: cache(events), now: at(0, 16), calendar: local).firstDayCount == 1)
 }
 
 @Test func emptyShowsNothing() {
