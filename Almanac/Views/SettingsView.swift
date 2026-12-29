@@ -28,6 +28,9 @@ struct SettingsView: View {
                     repeatingSection
                     categoriesSection
                     claudeSection
+                    #if os(iOS)
+                    appearanceSection
+                    #endif
                     weatherSection
                 }
                 .listRowBackground(ThemeColor.card.view)
@@ -155,6 +158,14 @@ struct SettingsView: View {
             Text("The Mac sorts new events with the claude CLI and your Claude login. Event titles, places and calendar names go to Claude; the iPhone gets the colors through iCloud.")
         }
     }
+
+    #if os(iOS)
+    private var appearanceSection: some View {
+        Section("Appearance") {
+            SeasonIconsRow(appGroup: CacheStore.appGroup)
+        }
+    }
+    #endif
 
     private var weatherSection: some View {
         Section("Weather") {

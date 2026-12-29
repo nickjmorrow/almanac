@@ -35,6 +35,9 @@ struct AlmanacApp: App {
                 }
                 .frame(minWidth: 1000, minHeight: 600)
                 #endif
+                #if os(iOS)
+                .followsLookIcons(appGroup: CacheStore.appGroup)
+                #endif
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
